@@ -6,6 +6,26 @@ New entries are added directly to this file. See `scripts/validate_changelogs.py
 
 ---
 
+## v0.1.25.45 — 2026-12-02
+
+- Defined the matching grammar for `WebhookSecurityConfig.allowed_url_patterns`. Patterns
+  match the scheme, host, port, path, query and fragment separately, and `*` never
+  extends into another component. The rules cover IDNA hosts, canonical IPv6 literals,
+  port syntax and default ports, segment-spanning paths, the open-tail query and
+  fragment rule, and malformed patterns. Before this, the grammar was unspecified, and
+  the admin and delivery-worker matchers drifted three times, once into a host-boundary
+  bypass.
+- The decision is guaranteed to agree across enforcing components for URLs in a
+  defined portable form. For other spellings, such as dot-segments, non-ASCII paths or
+  an empty user-info, implementations may normalize differently.
+- The rules match the shared behavior of the reference delivery worker
+  (`cycles-server-events` 0.1.25.32) and the admin matcher with IPv6 canonicalization
+  (cycles-server-admin PR #274).
+- Added shared conformance vectors in `conformance/webhook-url-patterns.yaml`, checked
+  structurally by `make webhook-url-patterns-check`. Servers that enforce the field must
+  produce each listed result. This is a description change only: no schema, field or
+  status code changes. (#177)
+
 ## v0.1.25.44 — 2026-11-27
 
 - The optional funding key provides a 24-hour replay window starting with the original mutation.
