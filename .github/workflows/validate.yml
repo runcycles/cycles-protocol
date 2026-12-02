@@ -70,3 +70,7 @@ jobs:
       # from server conformance but its scenario catalog is executable.
       - name: Validate SDK recovery conformance scenarios
         run: make client-recovery-check
+
+      # Step 7: Shared allowed_url_patterns vectors stay well formed.
+      - name: Validate webhook URL pattern vectors
+        run: make webhook-url-patterns-check

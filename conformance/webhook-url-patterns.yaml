@@ -1,0 +1,97 @@
+# Shared conformance vectors for WebhookSecurityConfig.allowed_url_patterns.
+#
+# The matching grammar is defined in cycles-governance-admin-v0.1.25.yaml,
+# WebhookSecurityConfig.allowed_url_patterns. A server that enforces that field,
+# at the write path, at delivery, or both, MUST return `match` for each vector.
+# `url` is a subscription URL: either in the portable form the grammar defines,
+# or one that rule (1) rejects (non-web scheme, username or password).
+# `pattern` is one allowlist entry.
+#
+# Validated structurally by scripts/validate_webhook_url_patterns.py.
+version: 1
+vectors:
+  # Host boundary: a wildcard never crosses into another component.
+  - {id: host-boundary-path, url: "https://attacker.test/a.example.com/x", pattern: "https://*.example.com/*", match: false}
+  - {id: host-boundary-query, url: "https://attacker.test/?.example.com/", pattern: "https://*.example.com/*", match: false}
+  - {id: host-boundary-fragment, url: "https://attacker.test/#.example.com/", pattern: "https://*.example.com/*", match: false}
+  - {id: host-boundary-userinfo, url: "https://a.example.com@attacker.test/x", pattern: "https://*.example.com/*", match: false}
+  - {id: userinfo-with-matching-host, url: "https://user@a.example.com/x", pattern: "https://*.example.com/*", match: false}
+  - {id: host-subdomain, url: "https://api.example.com/x", pattern: "https://*.example.com/*", match: true}
+  - {id: host-nested-subdomain, url: "https://a.b.example.com/x", pattern: "https://*.example.com/*", match: true}
+  - {id: host-apex-not-wildcard, url: "https://example.com/x", pattern: "https://*.example.com/*", match: false}
+  - {id: host-suffix-lookalike, url: "https://evilexample.com/x", pattern: "https://*.example.com/*", match: false}
+  - {id: host-case-insensitive, url: "https://API.Example.COM/x", pattern: "https://api.example.com/*", match: true}
+  - {id: host-pattern-case-insensitive, url: "https://api.example.com/x", pattern: "https://API.EXAMPLE.com/*", match: true}
+  - {id: host-idn-pattern, url: "https://hooks.xn--bcher-kva.de/x", pattern: "https://*.bücher.de/*", match: true}
+  - {id: host-bare-pattern, url: "https://invalid/", pattern: "invalid", match: true}
+  - {id: host-bare-pattern-other-host, url: "https://a.example.com/x", pattern: "invalid", match: false}
+  - {id: host-dot-is-literal, url: "https://apixexample.com/x", pattern: "https://api.example.com/*", match: false}
+  # Scheme.
+  - {id: scheme-exact, url: "https://a.example.com/x", pattern: "https://a.example.com/*", match: true}
+  - {id: scheme-mismatch-http-pattern, url: "https://a.example.com/x", pattern: "http://a.example.com/*", match: false}
+  - {id: scheme-mismatch-https-pattern, url: "http://a.example.com/x", pattern: "https://a.example.com/*", match: false}
+  - {id: scheme-absent-https, url: "https://a.example.com/x", pattern: "*.example.com/*", match: true}
+  - {id: scheme-absent-http, url: "http://a.example.com/x", pattern: "a.example.com/*", match: true}
+  - {id: scheme-wildcard, url: "http://a.example.com/x", pattern: "*://*.example.com/*", match: true}
+  - {id: scheme-case-insensitive, url: "https://a.example.com/x", pattern: "HTTPS://a.example.com/*", match: true}
+  - {id: scheme-non-web, url: "ftp://a.example.com/x", pattern: "*://a.example.com:*/*", match: false}
+  # Port.
+  - {id: port-default-implicit, url: "https://a.example.com/x", pattern: "https://a.example.com/*", match: true}
+  - {id: port-default-explicit-url, url: "https://a.example.com:443/x", pattern: "https://a.example.com/*", match: true}
+  - {id: port-default-explicit-pattern, url: "https://a.example.com/", pattern: "https://a.example.com:443", match: true}
+  - {id: port-nondefault-rejected, url: "https://a.example.com:8443/x", pattern: "https://*.example.com/*", match: false}
+  - {id: port-nondefault-named, url: "https://a.example.com:8443/x", pattern: "https://*.example.com:8443/*", match: true}
+  - {id: port-wildcard, url: "https://a.example.com:9000/x", pattern: "https://a.example.com:*/*", match: true}
+  - {id: port-wildcard-default, url: "https://a.example.com/x", pattern: "https://a.example.com:*/*", match: true}
+  - {id: port-http-default, url: "http://a.example.com:80/x", pattern: "http://a.example.com/*", match: true}
+  - {id: port-mixed-wildcard, url: "https://a.example.com:8443/x", pattern: "https://a.example.com:84*/*", match: true}
+  - {id: port-mixed-wildcard-mismatch, url: "https://a.example.com:9443/x", pattern: "https://a.example.com:84*/*", match: false}
+  - {id: port-wildcard-ipv6-pattern, url: "https://[2001:db8::1]:8443/x", pattern: "https://[2001:db8::1]:*/*", match: false}
+  - {id: port-numeric-ipv6-pattern, url: "https://[2001:db8::1]:8443/x", pattern: "https://[2001:db8::1]:8443/*", match: true}
+  - {id: port-invalid-pattern, url: "https://a.example.com/x", pattern: "https://a.example.com:bad/*", match: false}
+  # Path.
+  - {id: path-wildcard-spans-segments, url: "https://a.example.com/hooks/nested/item", pattern: "https://a.example.com/hooks/*", match: true}
+  - {id: path-prefix-mismatch, url: "https://a.example.com/other", pattern: "https://a.example.com/hooks/*", match: false}
+  - {id: path-exact, url: "https://a.example.com/hooks", pattern: "https://a.example.com/hooks", match: true}
+  - {id: path-exact-no-extra-segment, url: "https://a.example.com/hooks/x", pattern: "https://a.example.com/hooks", match: false}
+  - {id: path-empty-is-root, url: "https://a.example.com", pattern: "https://a.example.com/", match: true}
+  - {id: path-pattern-empty-is-root, url: "https://a.example.com/", pattern: "https://a.example.com", match: true}
+  - {id: path-trailing-slash-significant, url: "https://a.example.com/hooks/", pattern: "https://a.example.com/hooks", match: false}
+  - {id: path-trailing-slash-required, url: "https://a.example.com/hooks", pattern: "https://a.example.com/hooks/", match: false}
+  - {id: path-percent-encoded, url: "https://a.example.com/caf%C3%A9", pattern: "https://a.example.com/caf%C3%A9", match: true}
+  - {id: path-percent-encoding-not-decoded, url: "https://a.example.com/%41", pattern: "https://a.example.com/A", match: false}
+  - {id: path-case-sensitive, url: "https://a.example.com/Hooks", pattern: "https://a.example.com/hooks", match: false}
+  - {id: path-regex-metachar-literal, url: "https://a.example.com/a+b", pattern: "https://a.example.com/a+b", match: true}
+  - {id: path-regex-metachar-not-regex, url: "https://a.example.com/aab", pattern: "https://a.example.com/a+b", match: false}
+  # Query and fragment.
+  - {id: open-tail-accepts-query, url: "https://a.example.com/x?mode=one", pattern: "https://a.example.com/*", match: true}
+  - {id: open-tail-accepts-fragment, url: "https://a.example.com/x#v2", pattern: "https://a.example.com/*", match: true}
+  - {id: closed-path-rejects-query, url: "https://a.example.com/?mode=one", pattern: "https://a.example.com/", match: false}
+  - {id: query-pattern-matches, url: "https://a.example.com/?mode=one", pattern: "https://a.example.com/?mode=*", match: true}
+  - {id: query-pattern-requires-query, url: "https://a.example.com/", pattern: "https://a.example.com/?mode=*", match: false}
+  - {id: query-star-accepts-none, url: "https://a.example.com/", pattern: "https://a.example.com/?*", match: true}
+  - {id: fragment-star-accepts-none, url: "https://a.example.com/", pattern: "https://a.example.com/#*", match: true}
+  - {id: query-case-sensitive, url: "https://a.example.com/?mode=ONE", pattern: "https://a.example.com/?mode=one", match: false}
+  - {id: open-tail-explicit-query-matches, url: "https://a.example.com/xy?a=1#frag", pattern: "https://a.example.com/x*?a=1", match: true}
+  - {id: open-tail-explicit-query-mismatch, url: "https://a.example.com/xy?a=2", pattern: "https://a.example.com/x*?a=1", match: false}
+  - {id: open-tail-explicit-fragment-query-open, url: "https://a.example.com/xy?any=1#v1", pattern: "https://a.example.com/x*#v1", match: true}
+  - {id: fragment-mismatch, url: "https://a.example.com/#v2", pattern: "https://a.example.com/#v1", match: false}
+  # IP literals.
+  - {id: ipv6-exact, url: "https://[2001:db8::1]/", pattern: "https://[2001:db8::1]/*", match: true}
+  - {id: ipv6-host-wildcard, url: "https://[2001:db8::1]/hooks/item", pattern: "https://*/hooks/*", match: true}
+  - {id: ipv6-host-wildcard-port, url: "https://[2001:db8::1]:8443/hooks/item", pattern: "https://*/hooks/*", match: false}
+  - {id: ipv6-noncanonical-both, url: "https://[2001:0db8:0:0::1]/hooks/item", pattern: "https://[2001:0DB8:0000::1]/hooks/*", match: true}
+  - {id: ipv6-noncanonical-pattern, url: "https://[2001:db8::1]/x", pattern: "https://[2001:0db8::1]/*", match: true}
+  - {id: ipv6-different-address, url: "https://[2001:db8::1]/x", pattern: "https://[2001:db8::2]/*", match: false}
+  - {id: ipv6-malformed-pattern, url: "https://[2001:db8::1]/x", pattern: "https://[2001::db8::1]/*", match: false}
+  - {id: ipv6-padded-octet-pattern, url: "https://192.0.2.1/x", pattern: "https://[::ffff:192.0.2.01]/*", match: false}
+  - {id: ipv6-wildcard-pattern, url: "https://[2001:db8::1]/x", pattern: "https://[2001:db8::*]/*", match: false}
+  - {id: ipv6-zone-pattern, url: "https://[fe80::1]/x", pattern: "https://[fe80::1%25eth0]/*", match: false}
+  - {id: ipv6-mapped-as-ipv4, url: "https://[::ffff:192.0.2.1]/x", pattern: "https://192.0.2.1/*", match: true}
+  - {id: ipv4-exact, url: "https://192.0.2.1/x", pattern: "https://192.0.2.1/*", match: true}
+  - {id: ipv4-host-wildcard, url: "https://192.0.2.1/x", pattern: "https://*/*", match: true}
+  # Malformed or empty patterns match nothing.
+  - {id: pattern-no-host, url: "https://a.example.com/x", pattern: "https://", match: false}
+  - {id: pattern-blank, url: "https://a.example.com/x", pattern: " ", match: false}
+  - {id: pattern-empty, url: "https://a.example.com/x", pattern: "", match: false}
+  - {id: pattern-userinfo, url: "https://a.example.com/x", pattern: "https://user@a.example.com/*", match: false}
