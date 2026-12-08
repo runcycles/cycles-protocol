@@ -68,15 +68,15 @@ spec_family:
     isolation; SDK generators and validator pipelines need a merged artifact.
     The merge_recipes section below defines how to produce those artifacts.
   current_versions:
-    base_runtime: "0.1.25.18"             # budget status semantics (FROZEN/CLOSED do not block settlement)
-    base_runtime_semantic_base: "0.1.25"  # frozen wire baseline — 0.1.25.17/.18 add normative rules, no wire change
-    base_governance: "0.1.25.47"          # FROZEN budget description aligned with runtime settlement rule
+    base_runtime: "0.1.25.19"             # commit overage policy resolution order
+    base_runtime_semantic_base: "0.1.25"  # frozen wire baseline — 0.1.25.17-.19 add normative rules; .19 drops a schema default, absent field = inherit
+    base_governance: "0.1.25.48"          # budget commit_overage_policy: deepest budget applies
     base_governance_semantic_base: "0.1.25.9"  # frozen wire baseline
     extension_runtime: "0.1.27"           # ErrorCodeExtension base-list refresh (+ LIMIT_EXCEEDED, TENANT_CLOSED) against runtime 0.1.25.13
     extension_governance: "0.1.28"        # retain the base policy priority minimum in the extended PATCH
     action_kinds: "0.1.27"                # trace_id plus X-Cycles-Trace-Id response headers
-    evidence_envelope: "0.2.2"            # remaining_ttl_ms is volatile transport metadata, excluded from reserve evidence
-    spec_index: "0.1.47"                  # runtime 0.1.25.18 + governance 0.1.25.47 budget status semantics
+    evidence_envelope: "0.2.3"            # request mirror overage_policy accepts null (runtime 0.1.25.19)
+    spec_index: "0.1.48"                  # runtime 0.1.25.19 + governance 0.1.25.48 overage policy resolution
 
 # ---------------------------------------------------------------------------
 # CANONICAL DOCUMENTS
@@ -91,7 +91,7 @@ documents:
 
   - id: runtime_base
     file: cycles-protocol-v0.yaml
-    version: "0.1.25.18"         # budget status semantics (FROZEN/CLOSED do not block settlement)
+    version: "0.1.25.19"         # commit overage policy resolution order
     semantic_base: "0.1.25"      # frozen wire baseline — 0.1.25.17 adds an authorization rule, no wire change
     role: base
     conformance: normative
@@ -112,7 +112,7 @@ documents:
 
   - id: governance_base
     file: cycles-governance-admin-v0.1.25.yaml
-    version: "0.1.25.47"          # FROZEN budget description aligned with runtime settlement rule (matches info.version)
+    version: "0.1.25.48"          # budget commit_overage_policy: deepest budget applies (matches info.version)
     semantic_base: "0.1.25.9"     # frozen wire baseline
     role: base
     conformance: mixed
@@ -279,7 +279,7 @@ documents:
 
   - id: evidence_envelope
     file: cycles-evidence-v0.2.yaml
-    version: "0.2.2"           # remaining_ttl_ms is volatile transport metadata, excluded from reserve evidence
+    version: "0.2.3"           # request mirror overage_policy accepts null (runtime 0.1.25.19)
     role: companion
     conformance: normative
     conformance_status: active

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Cycles Evidence Envelope
-  version: 0.2.2
+  version: 0.2.3
   license:
     name: Apache 2.0
     url: https://www.apache.org/licenses/LICENSE-2.0
@@ -886,7 +886,7 @@ components:
         estimate:          { $ref: "#/components/schemas/Amount" }
         ttl_ms:            { type: integer, format: int64, minimum: 1000, maximum: 86400000 }
         grace_period_ms:   { type: integer, format: int64, minimum: 0, maximum: 60000 }
-        overage_policy:    { type: string, enum: [REJECT, ALLOW_IF_AVAILABLE, ALLOW_WITH_OVERDRAFT] }
+        overage_policy:    { anyOf: [ { type: string, enum: [REJECT, ALLOW_IF_AVAILABLE, ALLOW_WITH_OVERDRAFT] }, { type: "null" } ] }
         dry_run:           { type: boolean }
         metadata:          { type: object, additionalProperties: true }
 

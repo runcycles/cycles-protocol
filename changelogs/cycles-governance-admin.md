@@ -6,6 +6,18 @@ New entries are added directly to this file. See `scripts/validate_changelogs.py
 
 ---
 
+## v0.1.25.48 — 2026-12-08
+
+- `BudgetLedger.commit_overage_policy` and `BudgetCreateRequest.commit_overage_policy`:
+  an unset budget inherits from the nearest ancestor budget in the same unit that sets
+  one, then the tenant default; the deepest budget applies, resolved when the reservation
+  or event is created (cycles-protocol-v0 0.1.25.19 RESOLUTION).
+- `Tenant.default_commit_overage_policy`, the `CommitOveragePolicy` summary and
+  `BudgetLedger.commit_overage_policy` no longer list the policy level as an override.
+- `Policy.commit_overage_policy` is documented as stored but not applied by the v0.1.25
+  runtime until policy selection is defined. Previously it claimed to override tenant and
+  budget defaults, which no server did. Description changes only.
+
 ## v0.1.25.47 — 2026-12-08
 
 - Resolved a contradiction about FROZEN budgets. `BudgetLedger.status` said FROZEN

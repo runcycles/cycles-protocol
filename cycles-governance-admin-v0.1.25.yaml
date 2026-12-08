@@ -1,12 +1,12 @@
 openapi: 3.1.0
 info:
   title: Complete Budget Governance Admin API
-  version: 0.1.25.47
+  version: 0.1.25.48
   license:
     name: Apache 2.0
     url: https://www.apache.org/licenses/LICENSE-2.0
   summary: >-
-    Stable governance base — document revision 0.1.25.47; semantic base
+    Stable governance base — document revision 0.1.25.48; semantic base
     frozen at 0.1.25.9. This file is self-sufficient for the current
     v0.1.25 conformance target (it adds a
     normative tenant-close cascade contract at
@@ -55,7 +55,8 @@ info:
     specifies the funding replay window and the retryable concurrent-write error;
     revision 0.1.25.45 defines the allowed_url_patterns matching grammar; revision 0.1.25.46
     clarifies the ApiKey.scope_filter matching rule; revision 0.1.25.47 states that FROZEN does
-    not block settling existing reservations)
+    not block settling existing reservations; revision 0.1.25.48 defines which budget's
+    commit_overage_policy applies and marks Policy.commit_overage_policy as not yet applied)
     and also serves as the base for the upcoming v0.1.26
     spec family. Covers tenant management, authentication, and runtime
     enforcement. NOTE: This file alone is NOT sufficient for the
@@ -333,7 +334,7 @@ info:
       target. Reference-implementation status is tracked in CONFORMANCE.md
       and the changelog, not in this contract prose (see AUTHORING
       CONVENTION). Document revision
-      0.1.25.47; semantic base frozen at 0.1.25.9
+      0.1.25.48; semantic base frozen at 0.1.25.9
       (see cycles-spec-index.yaml for the versioning model).
 
       The upcoming v0.1.26 target adds new capabilities (action quotas,
@@ -562,9 +563,10 @@ components:
 
         This policy can be set at:
         - Tenant level (default for all scopes)
-        - Budget ledger level (override for specific scope)
-        - Policy level (pattern-based override)
-        - Reservation level (per-request override)
+        - Budget ledger level (override for specific scope; the deepest budget that sets one wins)
+        - Reservation or event level (per-request override)
+        Policy.commit_overage_policy is stored but not applied by the v0.1.25 runtime
+        (cycles-protocol-v0 CommitOveragePolicy RESOLUTION).
 
     Caps:
       type: object
@@ -649,8 +651,9 @@ components:
         default_commit_overage_policy:
           $ref: '#/components/schemas/CommitOveragePolicy'
           description: >-
-            Default commit overage policy for all reservations in this tenant.
-            Can be overridden at budget ledger, policy, or reservation level.
+            Default commit overage policy for reservations and events in this tenant.
+            Overridden by a budget that sets commit_overage_policy, or per request
+            (cycles-protocol-v0 CommitOveragePolicy RESOLUTION).
             Default: ALLOW_IF_AVAILABLE
         default_reservation_ttl_ms:
           type: integer
@@ -842,9 +845,12 @@ components:
         commit_overage_policy:
           $ref: '#/components/schemas/CommitOveragePolicy'
           description: >-
-            Default commit overage policy for reservations against this scope.
-            Overrides tenant default. Can be overridden by policy or per-reservation.
-            If not set, inherits from tenant.
+            Default commit overage policy for reservations and events against this scope.
+            Overrides tenant default. Can be overridden per request, or by a deeper scope's budget.
+            If not set, a request inherits from the nearest ancestor scope's budget (same unit) that
+            sets one, then from the tenant default. The deepest scope's budget in the request's unit
+            applies. Resolved when a reservation or event is created
+            (cycles-protocol-v0 CommitOveragePolicy RESOLUTION).
         status:
           type: string
           enum: [ACTIVE, FROZEN, CLOSED]
@@ -907,7 +913,8 @@ components:
           $ref: '#/components/schemas/CommitOveragePolicy'
           description: >-
             Default commit overage policy for this scope.
-            If not set, inherits from tenant.
+            If not set, a request inherits from the nearest ancestor scope's budget (same unit) that
+            sets one, then from the tenant default (cycles-protocol-v0 CommitOveragePolicy RESOLUTION).
         rollover_policy:
           type: string
           enum: [NONE, CARRY_FORWARD, CAP_AT_ALLOCATED]
@@ -1115,8 +1122,9 @@ components:
         commit_overage_policy:
           $ref: '#/components/schemas/CommitOveragePolicy'
           description: >-
-            Override commit overage policy for matching scopes.
-            Overrides tenant and budget ledger defaults.
+            Stored, but not applied by the v0.1.25 runtime: cycles-protocol-v0 CommitOveragePolicy
+            RESOLUTION does not include governance policies yet, because how a matching policy is
+            selected (including ties at equal priority) is not defined. Reserved for a later revision.
         reservation_ttl_override:
           type: object
           additionalProperties: false

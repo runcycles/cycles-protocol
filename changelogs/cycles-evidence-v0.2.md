@@ -6,6 +6,13 @@ New entries are added directly to this file. See `scripts/validate_changelogs.py
 
 ---
 
+## v0.2.3 — 2026-12-08
+
+- `ReservationCreateRequestMirror.overage_policy` accepts an explicit `null`,
+  matching `ReservationCreateRequest` in cycles-protocol-v0 0.1.25.19, where a
+  null policy is treated as absent and inherited. Envelope wire shape and
+  `schema_version` are unchanged; existing envelopes remain valid.
+
 ## v0.2.2 — 2026-07-28
 
 _(revision 2026-07-28 — classify `remaining_ttl_ms` as non-attested transport metadata)_
