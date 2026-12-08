@@ -32,6 +32,61 @@ info:
     Use this file for: SDK codegen, runtime server validation, Swagger UI.
     Use cycles-openapi-admin-merged.yaml for admin tooling / dashboards.
     See cycles-spec-index.yaml for the full suite composition manifest.
+
+    PRESERVED NORMATIVE PROSE (from cycles-protocol-v0.yaml info.description,
+    kept verbatim so the authorization contract survives into this artifact):
+
+    AUTH & TENANCY (NORMATIVE):
+      - Requests are authenticated via X-Cycles-API-Key, EXCEPT endpoints that
+        explicitly declare `security: []`, which are PUBLIC and require no API key.
+        Two such endpoints exist, both in the CyclesEvidence surface:
+        `GET /v1/evidence/{evidence_id}` (envelope retrieval — its `evidence_id`
+        is an unguessable content-hash capability and the envelope is
+        content-addressed and signed) and `GET /v1/.well-known/cycles-jwks.json`
+        (the signer's public JWK Set — public keys only, the standard posture for
+        a verification key set). See each operation's description for the rationale.
+      - Server determines an "effective tenant" from the API key (or other auth context).
+      - Subject.tenant is a budgeting dimension and MUST be validated against the effective tenant.
+        If mismatched, server MUST return 403 FORBIDDEN.
+      - Reservation ownership MUST be enforced: every reservation is bound to the effective tenant at creation.
+        Any subsequent GET/commit/release for a reservation that exists but is owned by a different tenant
+        MUST return 403 FORBIDDEN.
+      - Balance visibility MUST be tenant-scoped: the server MUST only return balances within the effective tenant.
+        If a request attempts to query another tenant (e.g., tenant filter mismatches), server MUST return 403 FORBIDDEN.
+      - API key scope restriction (revision 2026-12-08): when the authenticated tenant API key has a non-empty
+        scope_filter (governance ApiKey.scope_filter), the key may act only on scopes its scope_filter permits,
+        on this API as on the governance API. This restriction applies in addition to, and does not change,
+        the permission checks of each operation. Matching:
+          * Entries are compared exactly (case-sensitive) with the segments of the canonical scope path, which
+            is lowercase, so an entry containing uppercase letters matches nothing.
+          * An entry "kind:value" matches a scope path when one "/"-separated segment of the path equals it; an
+            entry "kind:*" matches when one segment starts with "kind:". A bare "*", a null entry and a blank
+            entry match nothing.
+          * A scope path is permitted when it matches at least one entry. An absent or empty scope_filter applies
+            no restriction; a non-empty scope_filter whose entries all match nothing denies every scope.
+          * The check applies to the operation's leaf scope path. A permitted leaf authorizes the operation's
+            atomic effect on the leaf's derived ancestor scopes (reserve, commit and events hold and charge every
+            derived scope) and the balances of those scopes returned in that operation's response. Ancestor
+            budgets are not otherwise visible: getBalances applies the rule to each budget's own scope path.
+        The server MUST enforce:
+          * createReservation (including dry_run), decide and createEvent: the canonical scope path built from
+            the request subject (the deepest derived scope) MUST be permitted, otherwise 403 FORBIDDEN.
+          * getReservation, commitReservation, releaseReservation and extendReservation: the reservation's
+            scope_path MUST be permitted, otherwise 403 FORBIDDEN. For a reservation that exists, this check
+            precedes lifecycle errors, so an out-of-filter reservation returns 403 rather than 409 or 410.
+          * Idempotent replay: authorization precedes replay. A replayed response MUST NOT be returned unless the
+            scope of the ORIGINAL operation is permitted, including when the server cannot compare payload hashes;
+            if that scope cannot be determined because the original record is missing or unreadable, the server
+            MUST fail closed with 403 FORBIDDEN. A storage failure while reading it is a server error (5xx), and
+            no replayed response is returned in either case. A permitted
+            request whose payload differs from the original still receives 409 IDEMPOTENCY_MISMATCH when the
+            server can detect the difference.
+          * listReservations and getBalances: records whose scope path is not permitted MUST be omitted. The
+            server MUST apply the restriction before choosing the page boundary, so next_cursor never encodes or
+            refers to an omitted record. A page MAY still hold fewer than `limit` items while has_more is true.
+          * A 403 caused by the scope_filter MUST NOT disclose the scope path that was refused.
+        The restriction is normative and MUST NOT be disabled by server configuration. Requests authenticated with
+        the admin key (admin-on-behalf-of) have no scope_filter and are not restricted.
   x-changelog:
   - url: ./changelogs/cycles-protocol-v0.md
     format: keep-a-changelog
@@ -2807,7 +2862,8 @@ paths:
       description: |-
         Retrieve current status and details of a reservation by ID. Useful for debugging and monitoring long-running operations.
         EXPIRY (NORMATIVE, revision 2026-07-03):
-          - If the reservation exists but its status is EXPIRED, the server MUST
+          - After authorization (tenant ownership and, since 0.1.25.17, the API key scope_filter;
+            see AUTH & TENANCY), if the reservation exists but its status is EXPIRED, the server MUST
             return 410 with error=RESERVATION_EXPIRED (this operation's declared
             410 response). A reservation that never existed returns 404 NOT_FOUND.
           - EXPIRED reservations remain discoverable via listReservations, which

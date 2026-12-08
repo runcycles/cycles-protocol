@@ -6,6 +6,15 @@ New entries are added directly to this file. See `scripts/validate_changelogs.py
 
 ---
 
+## v0.1.25.46 — 2026-12-08
+
+- Clarified `ApiKey.scope_filter`. The old example said `["workspace:eng", "agent:*"]`
+  "limits key to eng workspace", but entries are alternatives, so that filter also permits
+  any path with an agent segment. The description now states the segment rule, exact
+  (case-sensitive) comparison, that bare `*`, null and blank entries
+  match nothing, and that the runtime plane enforces the same rule (cycles-protocol-v0
+  0.1.25.17). Description change only: no schema, field or status code changes.
+
 ## v0.1.25.45 — 2026-12-02
 
 - Defined the matching grammar for `WebhookSecurityConfig.allowed_url_patterns`. Patterns

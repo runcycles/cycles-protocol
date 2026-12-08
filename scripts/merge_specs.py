@@ -517,6 +517,12 @@ def main() -> int:
 
     # Protocol merged (runtime plane)
     print("\n[1/2] cycles-openapi-protocol-merged.yaml (runtime plane)")
+    # Preserve the runtime base's AUTH & TENANCY contract (tenant ownership, permission
+    # and API key scope_filter enforcement): the generated description would otherwise
+    # drop it, leaving codegen and validators without the authorization rules.
+    auth_tenancy_block = extract_info_description_section(
+        RUNTIME_BASE, "AUTH & TENANCY (NORMATIVE):", "EVOLUTION CONTRACT:"
+    )
     protocol = build_merged(
         title=f"Cycles Protocol — Runtime Plane (merged v{SUITE_VERSION})",
         version=SUITE_VERSION,
@@ -534,7 +540,10 @@ def main() -> int:
             "\n"
             "Use this file for: SDK codegen, runtime server validation, Swagger UI.\n"
             "Use cycles-openapi-admin-merged.yaml for admin tooling / dashboards.\n"
-            "See cycles-spec-index.yaml for the full suite composition manifest."
+            "See cycles-spec-index.yaml for the full suite composition manifest.\n\n"
+            "PRESERVED NORMATIVE PROSE (from cycles-protocol-v0.yaml info.description,\n"
+            "kept verbatim so the authorization contract survives into this artifact):\n\n"
+            + auth_tenancy_block
         ),
         sources=[
             ("runtime_base", RUNTIME_BASE),
