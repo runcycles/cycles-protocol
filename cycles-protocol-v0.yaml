@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Cycles Budget Authority API
-  version: 0.1.25.16
+  version: 0.1.25.17
   license:
     name: Apache 2.0
     url: https://www.apache.org/licenses/LICENSE-2.0
@@ -49,6 +49,20 @@ info:
         MUST return 403 FORBIDDEN.
       - Balance visibility MUST be tenant-scoped: the server MUST only return balances within the effective tenant.
         If a request attempts to query another tenant (e.g., tenant filter mismatches), server MUST return 403 FORBIDDEN.
+      - API key scope restriction (revision 2026-12-08): when the authenticated tenant API key has a non-empty
+        scope_filter (governance ApiKey.scope_filter), the key's effective access is the intersection of its
+        permissions and its scope_filter on this API as well as the governance API. A scope path matches the
+        filter when it matches at least one non-blank entry, using the governance segment rule: an entry
+        "kind:value" matches when one "/"-separated segment of the path equals it exactly; an entry "kind:*"
+        matches when one segment starts with "kind:". A bare "*" entry matches nothing. An absent or empty
+        scope_filter applies no restriction. The server MUST enforce:
+          * createReservation (including dry_run), decide and createEvent: the canonical scope path built from
+            the request subject (the deepest derived scope) MUST match, otherwise 403 FORBIDDEN.
+          * getReservation, commitReservation, releaseReservation and extendReservation: the reservation's
+            scope_path MUST match, otherwise 403 FORBIDDEN. An idempotent replay is subject to the same check.
+          * listReservations and getBalances: records whose scope_path matches no entry MUST be omitted. A page
+            MAY therefore hold fewer than `limit` items while has_more is true.
+        Requests authenticated with the admin key (admin-on-behalf-of) have no scope_filter and are not restricted.
 
     EVOLUTION CONTRACT:
       - This API starts at v0.1.0 with /v1 paths to avoid future client churn.

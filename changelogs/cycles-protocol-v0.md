@@ -6,6 +6,34 @@ New entries are added directly to this file. See `scripts/validate_changelogs.py
 
 ---
 
+## v0.1.25.17 — 2026-12-08
+
+_(revision 2026-12-08 — runtime enforcement of API key `scope_filter`)_
+
+- **NORMATIVE AUTHORIZATION RULE, no wire change.** The governance spec
+  defines `ApiKey.scope_filter` and says a key's effective access is the
+  intersection of its permissions and its scope_filter, but the runtime spec
+  never stated that the rule applies to this API. A reference server could
+  therefore let a key restricted to `workspace:dev` reserve and spend against
+  `workspace:prod` of the same tenant. The AUTH & TENANCY section now makes
+  the rule normative on the runtime plane:
+  - createReservation (including dry_run), decide and createEvent: the
+    canonical scope path of the request subject MUST match the filter,
+    otherwise 403 FORBIDDEN.
+  - getReservation, commitReservation, releaseReservation and
+    extendReservation: the reservation's scope_path MUST match, otherwise
+    403 FORBIDDEN, including on idempotent replay.
+  - listReservations and getBalances: non-matching records MUST be omitted;
+    pages may be shorter than `limit` while has_more is true.
+- **Matching rule** is the governance segment rule already used by the
+  reference admin server: `kind:value` matches an equal path segment,
+  `kind:*` matches any segment with that kind, a bare `*` matches nothing,
+  and an absent or empty filter applies no restriction. Admin-key
+  (admin-on-behalf-of) requests are not restricted.
+- **Migration note.** Keys that carry a scope_filter and were relying on the
+  unrestricted runtime behaviour will start receiving 403 FORBIDDEN for
+  out-of-filter subjects. `semantic_base` stays 0.1.25.
+
 ## v0.1.25.16 — 2026-07-28
 
 _(revision 2026-07-28 — `remaining_ttl_ms` on reservation responses + heartbeat guidance for extendReservation / extend_by_ms)_
