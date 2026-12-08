@@ -4,7 +4,7 @@
 # This is the pre-built runtime-plane merged artifact for Cycles v0.1.26.
 # To regenerate: python scripts/merge_specs.py
 # Sources:
-#   - cycles-protocol-v0.yaml (v0.1.25.17, runtime base)
+#   - cycles-protocol-v0.yaml (v0.1.25.18, runtime base)
 #   - cycles-protocol-extensions-v0.1.26.yaml (v0.1.27, runtime extension)
 #   - cycles-action-kinds-v0.1.26.yaml (v0.1.27, action kind registry)
 # Canonical sources live at the paths above. Edit source files, regenerate.
@@ -25,7 +25,7 @@ info:
       - Action kind registry (62 built-in kinds) + quota counter endpoint + reset
 
     Source specs:
-      - cycles-protocol-v0.yaml (runtime base v0.1.25.17)
+      - cycles-protocol-v0.yaml (runtime base v0.1.25.18)
       - cycles-protocol-extensions-v0.1.26.yaml (runtime extension v0.1.27)
       - cycles-action-kinds-v0.1.26.yaml (action kinds v0.1.27)
 
@@ -87,6 +87,28 @@ info:
           * A 403 caused by the scope_filter MUST NOT disclose the scope path that was refused.
         The restriction is normative and MUST NOT be disabled by server configuration. Requests authenticated with
         the admin key (admin-on-behalf-of) have no scope_filter and are not restricted.
+
+    ERROR SEMANTICS (NORMATIVE), budget status rule (excerpt):
+
+      - Budget status (revision 2026-12-08; governance BudgetLedger.status): a live createReservation and
+        createEvent that reach a FROZEN budget MUST return HTTP 409 with error=BUDGET_FROZEN, and one that
+        reaches a CLOSED budget HTTP 409 with error=BUDGET_CLOSED. A fresh dry_run reserve or decide MUST
+        instead return decision=DENY with reason_code BUDGET_FROZEN or BUDGET_CLOSED. Precedence: idempotent
+        replay handling and the applicable tenant-status checks (for example TENANT_CLOSED, or a SUSPENDED
+        tenant) come first. The budgets of the derived scopes in the request's unit are then
+        walked from the tenant scope down to the leaf, and the first budget that fails a per-budget check
+        determines the outcome. Per-budget checks, in order within one budget: status; then, for reserve,
+        dry_run and decide, over-limit, outstanding debt and insufficient funds; for createEvent under
+        overage_policy=REJECT, insufficient funds. So for those requests an exhausted ancestor reports
+        BUDGET_EXCEEDED before a frozen descendant. createEvent under ALLOW_IF_AVAILABLE never fails on funds,
+        and under ALLOW_WITH_OVERDRAFT its overdraft-limit check runs after the walk, so a FROZEN or CLOSED
+        budget anywhere in the walk takes precedence there. Budgets in another unit are not consulted; the
+        UNIT_MISMATCH rules apply to them. Budget status
+        MUST NOT block commitReservation, releaseReservation or extendReservation of an existing reservation:
+        its hold was authorized before the status change, and a commit settles spend that has already
+        happened. Commit overage handling (overage_policy, overdraft_limit, debt) applies unchanged. A budget
+        reaches CLOSED only through the tenant-close cascade, which releases open reservations and is guarded
+        by TENANT_CLOSED below.
   x-changelog:
   - url: ./changelogs/cycles-protocol-v0.md
     format: keep-a-changelog
@@ -380,7 +402,8 @@ components:
           - BUDGET_EXCEEDED — remaining amount insufficient on at least one derived scope
             (evaluated against the requested estimate.amount).
           - BUDGET_FROZEN — a derived scope has a budget in FROZEN status
-            (operator-set, no mutations allowed).
+            (operator-set: no new reservations or events; existing reservations still settle,
+            see ERROR SEMANTICS, budget status).
           - BUDGET_CLOSED — a derived scope has a budget in CLOSED status
             (permanently closed).
           - BUDGET_NOT_FOUND — no budget exists at any derived scope in the requested unit.
@@ -1096,7 +1119,7 @@ components:
           $ref: '#/components/schemas/CommitOveragePolicy'
           default: ALLOW_IF_AVAILABLE
           description: |
-            How server handles events where actual would exceed remaining budget. REJECT: server MUST return 409 BUDGET_EXCEEDED if actual > remaining across any derived scope. ALLOW_IF_AVAILABLE (default): event always succeeds. If remaining budget supports the full actual, charge it atomically. Otherwise, cap the charge to available remaining (minimum across all derived scopes, floor 0) and set is_over_limit=true on scopes where the full amount could not be covered. Never creates debt. Never rejects an event. ALLOW_WITH_OVERDRAFT: if remaining budget supports actual, apply normally. Otherwise, check if (current_debt + actual) <= overdraft_limit across all derived scopes. If yes: apply succeeds, add actual to debt, remaining can go negative. If no: server MUST return 409 OVERDRAFT_LIMIT_EXCEEDED. Concurrency semantics are identical to commit: the overdraft_limit check is per-event and NOT atomic across concurrent events; scopes may enter over-limit state if concurrent events collectively exceed overdraft_limit.
+            How server handles events where actual would exceed remaining budget. REJECT: server MUST return 409 BUDGET_EXCEEDED if actual > remaining across any derived scope. ALLOW_IF_AVAILABLE (default): the event is never rejected for insufficient funds. If remaining budget supports the full actual, charge it atomically. Otherwise, cap the charge to available remaining (minimum across all derived scopes, floor 0) and set is_over_limit=true on scopes where the full amount could not be covered. Never creates debt. Budget-status (BUDGET_FROZEN, BUDGET_CLOSED) and TENANT_CLOSED rejections still apply under every policy. ALLOW_WITH_OVERDRAFT: if remaining budget supports actual, apply normally. Otherwise, check if (current_debt + actual) <= overdraft_limit across all derived scopes. If yes: apply succeeds, add actual to debt, remaining can go negative. If no: server MUST return 409 OVERDRAFT_LIMIT_EXCEEDED. Concurrency semantics are identical to commit: the overdraft_limit check is per-event and NOT atomic across concurrent events; scopes may enter over-limit state if concurrent events collectively exceed overdraft_limit.
         metrics:
           $ref: '#/components/schemas/StandardMetrics'
         client_time_ms:
@@ -3512,7 +3535,9 @@ paths:
             request the closed-tenant outcome is this 409, never a decision=DENY; a same-key replay of
             a pre-close event still returns its original stored 201 per IDEMPOTENCY). Plus the two 409
             codes explicitly specified by EventCreateRequest.overage_policy: error=BUDGET_EXCEEDED under
-            overage_policy=REJECT, and error=OVERDRAFT_LIMIT_EXCEEDED under overage_policy=ALLOW_WITH_OVERDRAFT.'
+            overage_policy=REJECT, and error=OVERDRAFT_LIMIT_EXCEEDED under overage_policy=ALLOW_WITH_OVERDRAFT.
+            Under every overage_policy, error=BUDGET_FROZEN or error=BUDGET_CLOSED when the event reaches
+            a budget in that status (see ERROR SEMANTICS, budget status).'
           headers:
             X-Request-Id:
               $ref: '#/components/headers/X-Request-Id'

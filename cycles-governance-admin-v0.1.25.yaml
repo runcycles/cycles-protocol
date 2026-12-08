@@ -1,12 +1,12 @@
 openapi: 3.1.0
 info:
   title: Complete Budget Governance Admin API
-  version: 0.1.25.46
+  version: 0.1.25.47
   license:
     name: Apache 2.0
     url: https://www.apache.org/licenses/LICENSE-2.0
   summary: >-
-    Stable governance base — document revision 0.1.25.46; semantic base
+    Stable governance base — document revision 0.1.25.47; semantic base
     frozen at 0.1.25.9. This file is self-sufficient for the current
     v0.1.25 conformance target (it adds a
     normative tenant-close cascade contract at
@@ -54,7 +54,8 @@ info:
     document revision 0.1.25.43 clarifies optional funding idempotency; revision 0.1.25.44
     specifies the funding replay window and the retryable concurrent-write error;
     revision 0.1.25.45 defines the allowed_url_patterns matching grammar; revision 0.1.25.46
-    clarifies the ApiKey.scope_filter matching rule)
+    clarifies the ApiKey.scope_filter matching rule; revision 0.1.25.47 states that FROZEN does
+    not block settling existing reservations)
     and also serves as the base for the upcoming v0.1.26
     spec family. Covers tenant management, authentication, and runtime
     enforcement. NOTE: This file alone is NOT sufficient for the
@@ -332,7 +333,7 @@ info:
       target. Reference-implementation status is tracked in CONFORMANCE.md
       and the changelog, not in this contract prose (see AUTHORING
       CONVENTION). Document revision
-      0.1.25.42; semantic base frozen at 0.1.25.9
+      0.1.25.47; semantic base frozen at 0.1.25.9
       (see cycles-spec-index.yaml for the versioning model).
 
       The upcoming v0.1.26 target adds new capabilities (action quotas,
@@ -849,9 +850,11 @@ components:
           enum: [ACTIVE, FROZEN, CLOSED]
           description: >-
             ACTIVE: Normal operations
-            FROZEN: No new reservations, commits, or funding operations.
+            FROZEN: No new reservations, no direct debit events, and no funding operations.
+            Existing reservations can still be committed, released and extended, because their
+            holds were authorized before the freeze (cycles-protocol-v0 ERROR SEMANTICS, budget status).
             Property updates (overdraft_limit, commit_overage_policy, metadata) are still allowed.
-            CLOSED: Archived
+            CLOSED: Archived. Reached through the tenant-close cascade, which releases open reservations.
         rollover_policy:
           type: string
           enum: [NONE, CARRY_FORWARD, CAP_AT_ALLOCATED]
@@ -4736,8 +4739,9 @@ paths:
       summary: Freeze a budget (ACTIVE → FROZEN)
       description: >-
         Transitions a budget from ACTIVE to FROZEN. Frozen budgets block all
-        fund operations and new reservations, but can still be updated
-        (overdraft_limit, commit_overage_policy, metadata).
+        fund operations, new reservations and direct debit events, but can still be updated
+        (overdraft_limit, commit_overage_policy, metadata). Reservations that already
+        exist are not affected: they can still be committed, released and extended.
 
         AUTHORIZATION:
         - Requires admin key (X-Admin-API-Key)

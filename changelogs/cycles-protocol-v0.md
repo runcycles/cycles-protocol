@@ -6,6 +6,37 @@ New entries are added directly to this file. See `scripts/validate_changelogs.py
 
 ---
 
+## v0.1.25.18 — 2026-12-08
+
+_(revision 2026-12-08 — budget status semantics for FROZEN and CLOSED)_
+
+- **NORMATIVE CLARIFICATION, no wire change.** ERROR SEMANTICS now states
+  what FROZEN and CLOSED budgets block. A live reserve or event on a derived
+  scope whose budget is FROZEN or CLOSED returns 409 `BUDGET_FROZEN` or
+  `BUDGET_CLOSED`; dry_run and decide return `DENY` with that reason code.
+  Budget status does not block commit, release or extend of an existing
+  reservation: the hold was authorized before the freeze, and a commit
+  settles spend that has already happened. Overage handling is unchanged.
+- **Precedence.** Idempotent replay and the tenant-status checks (`TENANT_CLOSED`,
+  a SUSPENDED tenant) come first. Budgets
+  in the request's unit are then walked from the tenant scope down, and the
+  first budget failing a per-budget check wins. Within one budget, status is
+  checked first, then (reserve, dry_run, decide) over-limit, debt and funds,
+  or (events under `REJECT`) funds. So for those requests an exhausted
+  ancestor reports `BUDGET_EXCEEDED` before a frozen descendant; events under
+  `ALLOW_IF_AVAILABLE` never fail on funds, and under `ALLOW_WITH_OVERDRAFT`
+  the overdraft-limit check runs after the walk, so a frozen budget wins.
+  Budgets in another unit are not consulted.
+- The merged runtime artifact now also carries this budget-status rule.
+- `DecisionReasonCode.BUDGET_FROZEN` no longer says "no mutations allowed",
+  and the event `overage_policy` and 409 descriptions now list the
+  budget-status rejections (ALLOW_IF_AVAILABLE no longer says it "never
+  rejects an event").
+- The governance spec contradicted itself (BudgetStatus said FROZEN blocks
+  commits, the freeze endpoint said only funding and new reservations); it is
+  aligned in governance 0.1.25.47. The reference server already behaves this
+  way.
+
 ## v0.1.25.17 — 2026-12-08
 
 _(revision 2026-12-08 — runtime enforcement of API key `scope_filter`)_
