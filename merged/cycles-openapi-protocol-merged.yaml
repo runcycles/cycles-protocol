@@ -4,7 +4,7 @@
 # This is the pre-built runtime-plane merged artifact for Cycles v0.1.26.
 # To regenerate: python scripts/merge_specs.py
 # Sources:
-#   - cycles-protocol-v0.yaml (v0.1.25.18, runtime base)
+#   - cycles-protocol-v0.yaml (v0.1.25.19, runtime base)
 #   - cycles-protocol-extensions-v0.1.26.yaml (v0.1.27, runtime extension)
 #   - cycles-action-kinds-v0.1.26.yaml (v0.1.27, action kind registry)
 # Canonical sources live at the paths above. Edit source files, regenerate.
@@ -25,7 +25,7 @@ info:
       - Action kind registry (62 built-in kinds) + quota counter endpoint + reset
 
     Source specs:
-      - cycles-protocol-v0.yaml (runtime base v0.1.25.18)
+      - cycles-protocol-v0.yaml (runtime base v0.1.25.19)
       - cycles-protocol-extensions-v0.1.26.yaml (runtime extension v0.1.27)
       - cycles-action-kinds-v0.1.26.yaml (action kinds v0.1.27)
 
@@ -662,22 +662,38 @@ components:
       description: "How server handles commits where actual > reserved.\nREJECT: reject commit (client\
         \ must reserve a buffer or over-estimate).\n  Recommended: add 10-20% buffer to estimates when\
         \ using REJECT.\n  If the action already happened externally, this creates an unaccounted gap.\n\
-        \nALLOW_IF_AVAILABLE (default): commit always succeeds when actual > reserved. If remaining budget\
-        \ supports the full delta, charge it atomically across all derived scopes. Otherwise, cap the\
-        \ delta to available remaining (minimum across all affected scopes, floor 0), charge estimate\
-        \ + capped_delta, and set is_over_limit=true on scopes where the full delta could not be covered.\
-        \ This blocks future reservations until reconciled. Never creates debt. Never rejects a commit\
-        \ — the action already happened.\nALLOW_WITH_OVERDRAFT: if remaining budget supports the delta,\
-        \ commit normally. Otherwise, check if (debt + delta) <= overdraft_limit across all affected scopes.\n\
-        \  If yes: commit succeeds, add delta to debt, remaining can go negative.\n  If no: commit fails\
-        \ with 409 OVERDRAFT_LIMIT_EXCEEDED.\nThis policy ensures the ledger always reflects reality even\
-        \ when budget is exhausted at commit time.\nCONCURRENCY (NORMATIVE):\n  - The overdraft_limit\
-        \ check is performed per-commit and is NOT atomic across concurrent commits to the same scope.\n\
-        \  - Multiple commits may each individually pass the (debt + delta) <= limit check but collectively\
-        \ cause debt to exceed overdraft_limit.\n  - This is acceptable: all commits succeed (actions\
-        \ already happened), and the scope enters \"over-limit\" state, \n    blocking future reservations\
-        \ until reconciled.\n  - Servers SHOULD use optimistic locking or compare-and-swap on debt updates\
-        \ to ensure individual commit atomicity, \n    but cross-commit atomicity is not required.\n"
+        \nALLOW_IF_AVAILABLE (final fallback, see RESOLUTION): commit always succeeds when actual > reserved.\
+        \ If remaining budget supports the full delta, charge it atomically across all derived scopes.\
+        \ Otherwise, cap the delta to available remaining (minimum across all affected scopes, floor 0),\
+        \ charge estimate + capped_delta, and set is_over_limit=true on scopes where the full delta could\
+        \ not be covered. This blocks future reservations until reconciled. Never creates debt. Never\
+        \ rejects a commit — the action already happened.\nALLOW_WITH_OVERDRAFT: if remaining budget supports\
+        \ the delta, commit normally. Otherwise, check if (debt + delta) <= overdraft_limit across all\
+        \ affected scopes.\n  If yes: commit succeeds, add delta to debt, remaining can go negative.\n\
+        \  If no: commit fails with 409 OVERDRAFT_LIMIT_EXCEEDED.\nThis policy ensures the ledger always\
+        \ reflects reality even when budget is exhausted at commit time.\nCONCURRENCY (NORMATIVE):\n \
+        \ - The overdraft_limit check is performed per-commit and is NOT atomic across concurrent commits\
+        \ to the same scope.\n  - Multiple commits may each individually pass the (debt + delta) <= limit\
+        \ check but collectively cause debt to exceed overdraft_limit.\n  - This is acceptable: all commits\
+        \ succeed (actions already happened), and the scope enters \"over-limit\" state, \n    blocking\
+        \ future reservations until reconciled.\n  - Servers SHOULD use optimistic locking or compare-and-swap\
+        \ on debt updates to ensure individual commit atomicity, \n    but cross-commit atomicity is not\
+        \ required.\n\nRESOLUTION (NORMATIVE, revision 2026-12-08):\n  The effective policy of a live\
+        \ createReservation or createEvent request is the first of:\n    1. the request's overage_policy,\
+        \ when present;\n    2. the commit_overage_policy of the budget of the deepest derived scope,\
+        \ in the request's unit, whose\n       budget sets one (budgets in other units are not consulted);\n\
+        \    3. the tenant's default_commit_overage_policy;\n    4. ALLOW_IF_AVAILABLE.\n  A request's\
+        \ overage_policy, when present, MUST be one of the enum names exactly (servers MUST NOT map\n\
+        \  ordinals or other spellings to a policy; invalid values get 400 INVALID_REQUEST). An explicit\
+        \ JSON null is\n  treated as absent. Only the selected value is validated: an invalid value at\
+        \ a level that is not reached\n  does not fail the request. An idempotent replay does not resolve\
+        \ the policy again; it follows the endpoint's existing replay\n  rules whatever the levels now\
+        \ hold.\n  Governance Policy.commit_overage_policy is not part of this order in v0.1.25; servers\
+        \ MUST NOT apply it\n  until a later revision defines how a matching policy is selected.\n  A\
+        \ reservation's policy is resolved once, when it is created, and governs its commit: later changes\
+        \ to a\n  policy, budget or tenant do not affect existing reservations. An absent overage_policy\
+        \ therefore means\n  \"inherit\", not ALLOW_IF_AVAILABLE; a client that needs a specific policy\
+        \ MUST send it.\n"
       enum:
       - REJECT
       - ALLOW_IF_AVAILABLE
@@ -739,8 +755,11 @@ components:
             LONG-RUNNING WORKFLOWS: - For multi-minute operations, clients SHOULD keep ttl_ms relatively short and use /v1/reservations/{reservation_id}/extend
               as a heartbeat, and/or use chunked reserve/commit cycles rather than relying on large grace_period_ms.
         overage_policy:
-          $ref: '#/components/schemas/CommitOveragePolicy'
-          default: ALLOW_IF_AVAILABLE
+          anyOf:
+          - $ref: '#/components/schemas/CommitOveragePolicy'
+          - type: 'null'
+          description: Optional. When absent or null, the effective policy is inherited per CommitOveragePolicy
+            RESOLUTION (budget, then tenant default, then ALLOW_IF_AVAILABLE).
         dry_run:
           type: boolean
           default: false
@@ -1116,10 +1135,11 @@ components:
         actual:
           $ref: '#/components/schemas/Amount'
         overage_policy:
-          $ref: '#/components/schemas/CommitOveragePolicy'
-          default: ALLOW_IF_AVAILABLE
+          anyOf:
+          - $ref: '#/components/schemas/CommitOveragePolicy'
+          - type: 'null'
           description: |
-            How server handles events where actual would exceed remaining budget. REJECT: server MUST return 409 BUDGET_EXCEEDED if actual > remaining across any derived scope. ALLOW_IF_AVAILABLE (default): the event is never rejected for insufficient funds. If remaining budget supports the full actual, charge it atomically. Otherwise, cap the charge to available remaining (minimum across all derived scopes, floor 0) and set is_over_limit=true on scopes where the full amount could not be covered. Never creates debt. Budget-status (BUDGET_FROZEN, BUDGET_CLOSED) and TENANT_CLOSED rejections still apply under every policy. ALLOW_WITH_OVERDRAFT: if remaining budget supports actual, apply normally. Otherwise, check if (current_debt + actual) <= overdraft_limit across all derived scopes. If yes: apply succeeds, add actual to debt, remaining can go negative. If no: server MUST return 409 OVERDRAFT_LIMIT_EXCEEDED. Concurrency semantics are identical to commit: the overdraft_limit check is per-event and NOT atomic across concurrent events; scopes may enter over-limit state if concurrent events collectively exceed overdraft_limit.
+            How server handles events where actual would exceed remaining budget. Optional: when absent or null, the effective policy is inherited per CommitOveragePolicy RESOLUTION (budget, then tenant default, then ALLOW_IF_AVAILABLE). REJECT: server MUST return 409 BUDGET_EXCEEDED if actual > remaining across any derived scope. ALLOW_IF_AVAILABLE (final fallback): the event is never rejected for insufficient funds. If remaining budget supports the full actual, charge it atomically. Otherwise, cap the charge to available remaining (minimum across all derived scopes, floor 0) and set is_over_limit=true on scopes where the full amount could not be covered. Never creates debt. Budget-status (BUDGET_FROZEN, BUDGET_CLOSED) and TENANT_CLOSED rejections still apply under every policy. ALLOW_WITH_OVERDRAFT: if remaining budget supports actual, apply normally. Otherwise, check if (current_debt + actual) <= overdraft_limit across all derived scopes. If yes: apply succeeds, add actual to debt, remaining can go negative. If no: server MUST return 409 OVERDRAFT_LIMIT_EXCEEDED. Concurrency semantics are identical to commit: the overdraft_limit check is per-event and NOT atomic across concurrent events; scopes may enter over-limit state if concurrent events collectively exceed overdraft_limit.
         metrics:
           $ref: '#/components/schemas/StandardMetrics'
         client_time_ms:

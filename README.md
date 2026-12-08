@@ -17,7 +17,7 @@ Cycles is the protocol layer that ensures agents cannot authorize more spend or 
 
 ---
 
-**Spec suite:** v0.1.26 &middot; **Current conformance target:** v0.1.25 &middot; **Runtime base:** v0.1.25 &middot; **Governance base:** v0.1.25.47 (semantic_base 0.1.25.9) &middot; **API path:** `/v1` &middot; **License:** Apache 2.0
+**Spec suite:** v0.1.26 &middot; **Current conformance target:** v0.1.25 &middot; **Runtime base:** v0.1.25 &middot; **Governance base:** v0.1.25.48 (semantic_base 0.1.25.9) &middot; **API path:** `/v1` &middot; **License:** Apache 2.0
 
 The Cycles spec suite is organized by conformance status. The **current conformance target is v0.1.25** — the version runcycles' own reference servers implement today. v0.1.26 specs are published in this repo but not yet required; they are the **upcoming** target and will be promoted to normative once the reference stack implements them.
 
@@ -378,10 +378,12 @@ Controls what happens when actual spend exceeds the reserved estimate at commit 
 | Policy | Behavior |
 |--------|----------|
 | `REJECT` | Reject the commit. SDK should add 10-20% estimation buffer. |
-| `ALLOW_IF_AVAILABLE` (default) | Commit always succeeds — the action already happened. If remaining budget covers the delta, charge it atomically across all derived scopes; otherwise cap the delta to available remaining (floor 0) and set `is_over_limit=true` on scopes that couldn't cover it, blocking future reservations until reconciled. Never creates debt. |
+| `ALLOW_IF_AVAILABLE` (final fallback) | Commit always succeeds — the action already happened. If remaining budget covers the delta, charge it atomically across all derived scopes; otherwise cap the delta to available remaining (floor 0) and set `is_over_limit=true` on scopes that couldn't cover it, blocking future reservations until reconciled. Never creates debt. |
 | `ALLOW_WITH_OVERDRAFT` | If remaining budget covers the delta, commit normally. Otherwise, commit succeeds if `(current_debt + delta) <= overdraft_limit`, creating debt; remaining can go negative. |
 
 The same policies apply to `/events`.
+
+When a request omits `overage_policy`, the server uses the policy of the deepest budget (in the request's unit) that sets `commit_overage_policy`, then the tenant's `default_commit_overage_policy`, then `ALLOW_IF_AVAILABLE`. The policy is fixed when the reservation is created.
 
 ---
 

@@ -6,6 +6,31 @@ New entries are added directly to this file. See `scripts/validate_changelogs.py
 
 ---
 
+## v0.1.25.19 — 2026-12-08
+
+_(revision 2026-12-08 — commit overage policy resolution)_
+
+- **NORMATIVE CLARIFICATION.** `CommitOveragePolicy` gains a RESOLUTION
+  section. The effective policy of a live reserve or event is the
+  first of: the request's `overage_policy`; the `commit_overage_policy` of the
+  deepest derived scope's budget, in the request's unit, that sets one; the
+  tenant's `default_commit_overage_policy`; `ALLOW_IF_AVAILABLE`. A present
+  request value must be an exact enum name (no ordinals; 400 otherwise), and an
+  explicit JSON null counts as absent. Only the
+  selected value is validated, and replays do not resolve it again. A
+  reservation's policy is resolved at creation and governs its commit.
+  Governance `Policy.commit_overage_policy` is explicitly excluded until a later
+  revision defines how a matching policy is selected.
+- **Schema default removed.** `ReservationCreateRequest.overage_policy` and
+  `EventCreateRequest.overage_policy` no longer declare
+  `default: ALLOW_IF_AVAILABLE`. Taken literally, that default made the
+  governance tenant, budget and policy defaults unreachable. An absent field
+  now means "inherit"; clients that need a specific policy must send it.
+  Requests that send one of the three enum names are unaffected. Both fields
+  now accept an explicit `null` (`anyOf` the enum and `type: 'null'`), which is
+  treated as absent and therefore inherits too. Values that are not an exact
+  enum name (for example an ordinal) must be rejected with 400.
+
 ## v0.1.25.18 — 2026-12-08
 
 _(revision 2026-12-08 — budget status semantics for FROZEN and CLOSED)_
