@@ -6,6 +6,56 @@ New entries are added directly to this file. See `scripts/validate_changelogs.py
 
 ---
 
+## v0.1.25.17 — 2026-12-08
+
+_(revision 2026-12-08 — runtime enforcement of API key `scope_filter`)_
+
+- **NORMATIVE AUTHORIZATION RULE, no wire change.** The governance spec
+  defines `ApiKey.scope_filter` and says a key's effective access is the
+  intersection of its permissions and its scope_filter, but the runtime spec
+  never stated that the rule applies to this API. A reference server could
+  therefore let a key restricted to `workspace:dev` reserve and spend against
+  `workspace:prod` of the same tenant. The AUTH & TENANCY section now makes
+  the rule normative on the runtime plane:
+  - createReservation (including dry_run), decide and createEvent: the
+    canonical scope path of the request subject MUST match the filter,
+    otherwise 403 FORBIDDEN.
+  - getReservation, commitReservation, releaseReservation and
+    extendReservation: the reservation's scope_path MUST match, otherwise
+    403 FORBIDDEN. The check precedes lifecycle errors, so an expired or
+    finalized out-of-filter reservation returns 403, not 409 or 410.
+  - Idempotent replay: authorization precedes replay. A replay MUST NOT
+    return a receipt whose original scope is outside the filter, even when
+    the payload hash cannot be compared; a scope that cannot be determined
+    because the original record is missing or unreadable fails closed with
+    403 (a storage failure stays a 5xx, still without a replayed response). A permitted request with a detectably different payload
+    still gets 409 IDEMPOTENCY_MISMATCH.
+  - listReservations and getBalances: non-matching records MUST be omitted,
+    applied before the page boundary so `next_cursor` never refers to an
+    omitted record. Pages may still be shorter than `limit`.
+  - The 403 MUST NOT disclose the refused scope path, and the rule MUST NOT
+    be disabled by server configuration.
+- **Matching rule** is the governance segment rule already used by the
+  reference admin server: `kind:value` matches an equal path segment,
+  `kind:*` matches any segment with that kind, and entries are alternatives
+  (a path is permitted when any entry matches). Entries are compared exactly
+  (case-sensitive) with the segments of the lowercase canonical path, so an
+  uppercase entry matches nothing. The restriction is in addition to each
+  operation's permission checks and does not change them. A bare `*`, null
+  and blank entries match nothing, so a filter made only of such entries
+  denies everything; an absent or empty filter applies no restriction.
+  Admin-key (admin-on-behalf-of) requests are not restricted.
+- **Ancestor scopes.** The check applies to the leaf scope. A permitted leaf
+  authorizes the operation's atomic effect on its derived ancestors and the
+  ancestor balances in that response; getBalances applies the rule to each
+  budget's own scope path.
+- **Merged artifact.** `merged/cycles-openapi-protocol-merged.yaml` now
+  carries the AUTH & TENANCY section verbatim; previously the generated
+  description dropped it.
+- **Migration note.** Keys that carry a scope_filter and were relying on the
+  unrestricted runtime behaviour will start receiving 403 FORBIDDEN for
+  out-of-filter subjects. `semantic_base` stays 0.1.25.
+
 ## v0.1.25.16 — 2026-07-28
 
 _(revision 2026-07-28 — `remaining_ttl_ms` on reservation responses + heartbeat guidance for extendReservation / extend_by_ms)_

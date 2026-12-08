@@ -1,12 +1,12 @@
 openapi: 3.1.0
 info:
   title: Complete Budget Governance Admin API
-  version: 0.1.25.45
+  version: 0.1.25.46
   license:
     name: Apache 2.0
     url: https://www.apache.org/licenses/LICENSE-2.0
   summary: >-
-    Stable governance base — document revision 0.1.25.45; semantic base
+    Stable governance base — document revision 0.1.25.46; semantic base
     frozen at 0.1.25.9. This file is self-sufficient for the current
     v0.1.25 conformance target (it adds a
     normative tenant-close cascade contract at
@@ -53,7 +53,8 @@ info:
     invariant consistent across create, update, and response schemas;
     document revision 0.1.25.43 clarifies optional funding idempotency; revision 0.1.25.44
     specifies the funding replay window and the retryable concurrent-write error;
-    revision 0.1.25.45 defines the allowed_url_patterns matching grammar)
+    revision 0.1.25.45 defines the allowed_url_patterns matching grammar; revision 0.1.25.46
+    clarifies the ApiKey.scope_filter matching rule)
     and also serves as the base for the upcoming v0.1.26
     spec family. Covers tenant management, authentication, and runtime
     enforcement. NOTE: This file alone is NOT sufficient for the
@@ -1369,8 +1370,13 @@ components:
           items:
             type: string
           description: >-
-            Optional restriction to specific scopes.
-            Example: ["workspace:eng", "agent:*"] limits key to eng workspace
+            Optional restriction to specific scopes. Entries are alternatives: a scope path is permitted
+            when one "/"-separated segment equals an entry ("kind:value"), or starts with "kind:" for an
+            entry "kind:*". Entries are compared exactly (case-sensitive). A bare "*",
+            null and blank entries match nothing. Absent or empty means unrestricted. Example:
+            ["workspace:eng"] limits the key to paths containing workspace:eng; ["workspace:eng", "agent:*"]
+            permits paths containing workspace:eng OR any agent segment. The runtime plane enforces the same
+            rule (cycles-protocol-v0 0.1.25.17, AUTH & TENANCY).
         status:
           type: string
           enum: [ACTIVE, REVOKED, EXPIRED]
