@@ -523,6 +523,11 @@ def main() -> int:
     auth_tenancy_block = extract_info_description_section(
         RUNTIME_BASE, "AUTH & TENANCY (NORMATIVE):", "EVOLUTION CONTRACT:"
     )
+    # The budget-status rule (ERROR SEMANTICS) is referenced by the BUDGET_FROZEN reason
+    # code and the createEvent 409 description; keep it reachable in the merged artifact.
+    budget_status_block = extract_info_description_section(
+        RUNTIME_BASE, "- Budget status (revision 2026-12-08", "- Closed owning tenant MUST"
+    )
     protocol = build_merged(
         title=f"Cycles Protocol — Runtime Plane (merged v{SUITE_VERSION})",
         version=SUITE_VERSION,
@@ -544,6 +549,8 @@ def main() -> int:
             "PRESERVED NORMATIVE PROSE (from cycles-protocol-v0.yaml info.description,\n"
             "kept verbatim so the authorization contract survives into this artifact):\n\n"
             + auth_tenancy_block
+            + "\n\nERROR SEMANTICS (NORMATIVE), budget status rule (excerpt):\n\n"
+            + budget_status_block
         ),
         sources=[
             ("runtime_base", RUNTIME_BASE),

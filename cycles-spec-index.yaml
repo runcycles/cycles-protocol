@@ -68,15 +68,15 @@ spec_family:
     isolation; SDK generators and validator pipelines need a merged artifact.
     The merge_recipes section below defines how to produce those artifacts.
   current_versions:
-    base_runtime: "0.1.25.17"             # runtime enforcement of API key scope_filter
-    base_runtime_semantic_base: "0.1.25"  # frozen wire baseline — 0.1.25.17 adds an authorization rule, no wire change
-    base_governance: "0.1.25.46"          # ApiKey.scope_filter description aligned with runtime enforcement
+    base_runtime: "0.1.25.18"             # budget status semantics (FROZEN/CLOSED do not block settlement)
+    base_runtime_semantic_base: "0.1.25"  # frozen wire baseline — 0.1.25.17/.18 add normative rules, no wire change
+    base_governance: "0.1.25.47"          # FROZEN budget description aligned with runtime settlement rule
     base_governance_semantic_base: "0.1.25.9"  # frozen wire baseline
     extension_runtime: "0.1.27"           # ErrorCodeExtension base-list refresh (+ LIMIT_EXCEEDED, TENANT_CLOSED) against runtime 0.1.25.13
     extension_governance: "0.1.28"        # retain the base policy priority minimum in the extended PATCH
     action_kinds: "0.1.27"                # trace_id plus X-Cycles-Trace-Id response headers
     evidence_envelope: "0.2.2"            # remaining_ttl_ms is volatile transport metadata, excluded from reserve evidence
-    spec_index: "0.1.46"                  # runtime 0.1.25.17 API key scope_filter enforcement + governance 0.1.25.46 description
+    spec_index: "0.1.47"                  # runtime 0.1.25.18 + governance 0.1.25.47 budget status semantics
 
 # ---------------------------------------------------------------------------
 # CANONICAL DOCUMENTS
@@ -91,7 +91,7 @@ documents:
 
   - id: runtime_base
     file: cycles-protocol-v0.yaml
-    version: "0.1.25.17"         # runtime enforcement of API key scope_filter
+    version: "0.1.25.18"         # budget status semantics (FROZEN/CLOSED do not block settlement)
     semantic_base: "0.1.25"      # frozen wire baseline — 0.1.25.17 adds an authorization rule, no wire change
     role: base
     conformance: normative
@@ -112,7 +112,7 @@ documents:
 
   - id: governance_base
     file: cycles-governance-admin-v0.1.25.yaml
-    version: "0.1.25.46"          # ApiKey.scope_filter description aligned with runtime enforcement (matches info.version)
+    version: "0.1.25.47"          # FROZEN budget description aligned with runtime settlement rule (matches info.version)
     semantic_base: "0.1.25.9"     # frozen wire baseline
     role: base
     conformance: mixed

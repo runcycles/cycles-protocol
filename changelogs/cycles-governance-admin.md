@@ -6,6 +6,16 @@ New entries are added directly to this file. See `scripts/validate_changelogs.py
 
 ---
 
+## v0.1.25.47 — 2026-12-08
+
+- Resolved a contradiction about FROZEN budgets. `BudgetLedger.status` said FROZEN
+  means "no new reservations, commits, or funding operations", while the freeze
+  endpoint said frozen budgets block funding and new reservations only. Both now say:
+  FROZEN blocks new reservations, direct debit events and funding; existing
+  reservations can still be committed, released and extended. CLOSED is reached
+  through the tenant-close cascade, which releases open reservations. Matches
+  cycles-protocol-v0 0.1.25.18 and the reference server. Description change only.
+
 ## v0.1.25.46 — 2026-12-08
 
 - Clarified `ApiKey.scope_filter`. The old example said `["workspace:eng", "agent:*"]`
