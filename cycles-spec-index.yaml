@@ -157,7 +157,7 @@ documents:
     conformance_note: >-
       Normative within its own spec contract, but v0.1.26 is not yet the
       active conformance target. runcycles' reference servers implement the
-      full v0.1.25 baseline today; this spec is SHOULD-level until v0.1.26 is
+      v0.1.25 baseline today, except open items listed in CONFORMANCE.md; this spec is SHOULD-level until v0.1.26 is
       promoted to the active target in a future revision of CONFORMANCE.md.
     title: Cycles Action Kind Registry
     plane: registry-and-quota-primitives

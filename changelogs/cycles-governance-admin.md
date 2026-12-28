@@ -10,11 +10,12 @@ New entries are added directly to this file. See `scripts/validate_changelogs.py
 
 - `listTenantEvents` (`GET /v1/events`) now applies the API key's `scope_filter`. A key
   with a non-empty filter sees only events whose lowercase `scope` the filter permits.
-  Events with no scope, including `tenant.*` events, are omitted. The `scope` parameter
-  can only narrow the result; a value outside the filter returns an empty list, not 403.
-  The restriction applies before the page boundary and cannot be disabled.
-- Before this, the operation did not mention `scope_filter`, and the reference server
-  returned all of the tenant's tenant-accessible events to a filtered key.
+  Such a key does not see events with no scope, including `tenant.*` events. The filter is
+  evaluated against each event's own scope, so a `scope` parameter that is a prefix of
+  permitted scopes still works. A query with no permitted match returns an empty list, not
+  403. The restriction applies before the page boundary and cannot be disabled.
+- Before this revision, the operation did not mention `scope_filter`. The reference server
+  does not implement the restriction yet (see CONFORMANCE.md).
 - **Behavior change for filtered keys that read events.** Keys without a `scope_filter` and
   the admin event stream (`listEvents`) are unaffected. No schema, field or status code
   changes.

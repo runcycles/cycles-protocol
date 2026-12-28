@@ -1388,8 +1388,8 @@ components:
             null and blank entries match nothing. Absent or empty means unrestricted. Example:
             ["workspace:eng"] limits the key to paths containing workspace:eng; ["workspace:eng", "agent:*"]
             permits paths containing workspace:eng OR any agent segment. The runtime plane enforces the same
-            rule (cycles-protocol-v0 0.1.25.17, AUTH & TENANCY). listTenantEvents applies it to Event.scope
-            and omits events with no scope.
+            rule (cycles-protocol-v0 0.1.25.17, AUTH & TENANCY). listTenantEvents applies it to Event.scope;
+            a key with a non-empty filter does not see events with no scope.
         status:
           type: string
           enum: [ACTIVE, REVOKED, EXPIRED]
@@ -8199,15 +8199,19 @@ paths:
         - When the API key has a non-empty scope_filter, the server MUST omit every
           event whose scope the filter does not permit. The ApiKey.scope_filter matching
           rule applies to the lowercase form of Event.scope.
-        - An event with no scope (absent, null or blank) matches no entry, so it MUST be
-          omitted. This includes tenant.* events, which describe the whole tenant.
+        - For such a key, an event with no scope (absent, null or blank) matches no entry and
+          MUST be omitted. This includes tenant.* events, which describe the whole tenant.
+        - The filter is evaluated against each event's own scope, never against the scope
+          query parameter. A parameter that is a prefix of permitted scopes still returns the
+          permitted events under it. A query that matches no permitted event returns an empty
+          list, not 403.
         - The restriction applies to every query, including correlation_id queries, and in
-          addition to every query parameter. The scope parameter can only narrow the result:
-          a value outside the filter returns an empty list, not 403.
+          addition to every query parameter.
         - The server MUST apply the restriction before choosing the page boundary, so
           next_cursor never encodes or refers to an omitted event. A page MAY hold fewer
           than `limit` items while has_more is true.
-        - An absent or empty scope_filter applies no restriction. The restriction MUST NOT
+        - An absent or empty scope_filter applies no restriction, so the key also sees events
+          with no scope. The restriction MUST NOT
           be disabled by server configuration.
       security:
         - ApiKeyAuth: []
