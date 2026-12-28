@@ -1,12 +1,12 @@
 openapi: 3.1.0
 info:
   title: Complete Budget Governance Admin API
-  version: 0.1.25.48
+  version: 0.1.25.49
   license:
     name: Apache 2.0
     url: https://www.apache.org/licenses/LICENSE-2.0
   summary: >-
-    Stable governance base — document revision 0.1.25.48; semantic base
+    Stable governance base — document revision 0.1.25.49; semantic base
     frozen at 0.1.25.9. This file is self-sufficient for the current
     v0.1.25 conformance target (it adds a
     normative tenant-close cascade contract at
@@ -56,7 +56,8 @@ info:
     revision 0.1.25.45 defines the allowed_url_patterns matching grammar; revision 0.1.25.46
     clarifies the ApiKey.scope_filter matching rule; revision 0.1.25.47 states that FROZEN does
     not block settling existing reservations; revision 0.1.25.48 defines which budget's
-    commit_overage_policy applies and marks Policy.commit_overage_policy as not yet applied)
+    commit_overage_policy applies and marks Policy.commit_overage_policy as not yet applied;
+    revision 0.1.25.49 applies ApiKey.scope_filter to listTenantEvents)
     and also serves as the base for the upcoming v0.1.26
     spec family. Covers tenant management, authentication, and runtime
     enforcement. NOTE: This file alone is NOT sufficient for the
@@ -334,7 +335,7 @@ info:
       target. Reference-implementation status is tracked in CONFORMANCE.md
       and the changelog, not in this contract prose (see AUTHORING
       CONVENTION). Document revision
-      0.1.25.48; semantic base frozen at 0.1.25.9
+      0.1.25.49; semantic base frozen at 0.1.25.9
       (see cycles-spec-index.yaml for the versioning model).
 
       The upcoming v0.1.26 target adds new capabilities (action quotas,
@@ -1387,7 +1388,8 @@ components:
             null and blank entries match nothing. Absent or empty means unrestricted. Example:
             ["workspace:eng"] limits the key to paths containing workspace:eng; ["workspace:eng", "agent:*"]
             permits paths containing workspace:eng OR any agent segment. The runtime plane enforces the same
-            rule (cycles-protocol-v0 0.1.25.17, AUTH & TENANCY).
+            rule (cycles-protocol-v0 0.1.25.17, AUTH & TENANCY). listTenantEvents applies it to Event.scope
+            and omits events with no scope.
         status:
           type: string
           enum: [ACTIVE, REVOKED, EXPIRED]
@@ -8192,6 +8194,21 @@ paths:
 
         PERMISSIONS:
         - Requires events:read permission on the API key.
+
+        SCOPE FILTER (NORMATIVE):
+        - When the API key has a non-empty scope_filter, the server MUST omit every
+          event whose scope the filter does not permit. The ApiKey.scope_filter matching
+          rule applies to the lowercase form of Event.scope.
+        - An event with no scope (absent, null or blank) matches no entry, so it MUST be
+          omitted. This includes tenant.* events, which describe the whole tenant.
+        - The restriction applies to every query, including correlation_id queries, and in
+          addition to every query parameter. The scope parameter can only narrow the result:
+          a value outside the filter returns an empty list, not 403.
+        - The server MUST apply the restriction before choosing the page boundary, so
+          next_cursor never encodes or refers to an omitted event. A page MAY hold fewer
+          than `limit` items while has_more is true.
+        - An absent or empty scope_filter applies no restriction. The restriction MUST NOT
+          be disabled by server configuration.
       security:
         - ApiKeyAuth: []
       parameters:
