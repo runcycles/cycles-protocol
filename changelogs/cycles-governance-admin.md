@@ -6,6 +6,25 @@ New entries are added directly to this file. See `scripts/validate_changelogs.py
 
 ---
 
+## v0.1.25.50 — 2026-12-29
+
+- The tenant webhook operations now apply the API key's `scope_filter`. A key with a
+  non-empty filter can create and use only a subscription whose own `scope_filter` stays
+  within what the key may see. For `["workspace:eng"]`, `tenant:acme/workspace:eng/*` is
+  permitted; `tenant:acme/*` or no `scope_filter` is not.
+- Create, update, get, delete, test and list deliveries return 403 for a subscription that
+  is not permitted. `listTenantWebhooks` omits it. An update needs both the stored and the
+  resulting subscription to be permitted.
+- Before this revision, a filtered key with `webhooks:write` could subscribe to every
+  tenant-accessible event of its tenant, including events that `listTenantEvents` omits
+  since 0.1.25.49.
+- **Behavior change for filtered keys that use webhooks.** Existing subscriptions keep
+  delivering, whichever key created them, so operators should review them. Narrowing one
+  does not affect deliveries already queued or recorded. The reference
+  server's audit log records the key ID of each `createTenantWebhook` call. Keys without a
+  `scope_filter` and the admin webhook operations are unaffected. No schema, field or
+  status code changes. Not implemented by the reference server yet (see CONFORMANCE.md).
+
 ## v0.1.25.49 — 2026-12-28
 
 - `listTenantEvents` (`GET /v1/events`) now applies the API key's `scope_filter`. A key

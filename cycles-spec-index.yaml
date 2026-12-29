@@ -70,13 +70,13 @@ spec_family:
   current_versions:
     base_runtime: "0.1.25.19"             # commit overage policy resolution order
     base_runtime_semantic_base: "0.1.25"  # frozen wire baseline — 0.1.25.17-.19 add normative rules; .19 drops a schema default, absent field = inherit
-    base_governance: "0.1.25.49"          # API key scope_filter applies to listTenantEvents
+    base_governance: "0.1.25.50"          # API key scope_filter applies to tenant webhooks
     base_governance_semantic_base: "0.1.25.9"  # frozen wire baseline
     extension_runtime: "0.1.27"           # ErrorCodeExtension base-list refresh (+ LIMIT_EXCEEDED, TENANT_CLOSED) against runtime 0.1.25.13
     extension_governance: "0.1.28"        # retain the base policy priority minimum in the extended PATCH
     action_kinds: "0.1.27"                # trace_id plus X-Cycles-Trace-Id response headers
     evidence_envelope: "0.2.3"            # request mirror overage_policy accepts null (runtime 0.1.25.19)
-    spec_index: "0.1.49"                  # governance 0.1.25.49 scope_filter on listTenantEvents
+    spec_index: "0.1.50"                  # governance 0.1.25.50 scope_filter on tenant webhooks
 
 # ---------------------------------------------------------------------------
 # CANONICAL DOCUMENTS
@@ -112,7 +112,7 @@ documents:
 
   - id: governance_base
     file: cycles-governance-admin-v0.1.25.yaml
-    version: "0.1.25.49"          # API key scope_filter applies to listTenantEvents (matches info.version)
+    version: "0.1.25.50"          # API key scope_filter applies to tenant webhooks (matches info.version)
     semantic_base: "0.1.25.9"     # frozen wire baseline
     role: base
     conformance: mixed

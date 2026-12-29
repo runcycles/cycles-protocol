@@ -1,12 +1,12 @@
 openapi: 3.1.0
 info:
   title: Complete Budget Governance Admin API
-  version: 0.1.25.49
+  version: 0.1.25.50
   license:
     name: Apache 2.0
     url: https://www.apache.org/licenses/LICENSE-2.0
   summary: >-
-    Stable governance base — document revision 0.1.25.49; semantic base
+    Stable governance base — document revision 0.1.25.50; semantic base
     frozen at 0.1.25.9. This file is self-sufficient for the current
     v0.1.25 conformance target (it adds a
     normative tenant-close cascade contract at
@@ -57,7 +57,8 @@ info:
     clarifies the ApiKey.scope_filter matching rule; revision 0.1.25.47 states that FROZEN does
     not block settling existing reservations; revision 0.1.25.48 defines which budget's
     commit_overage_policy applies and marks Policy.commit_overage_policy as not yet applied;
-    revision 0.1.25.49 applies ApiKey.scope_filter to listTenantEvents)
+    revision 0.1.25.49 applies ApiKey.scope_filter to listTenantEvents; revision 0.1.25.50
+    applies it to the tenant webhook operations)
     and also serves as the base for the upcoming v0.1.26
     spec family. Covers tenant management, authentication, and runtime
     enforcement. NOTE: This file alone is NOT sufficient for the
@@ -335,7 +336,7 @@ info:
       target. Reference-implementation status is tracked in CONFORMANCE.md
       and the changelog, not in this contract prose (see AUTHORING
       CONVENTION). Document revision
-      0.1.25.49; semantic base frozen at 0.1.25.9
+      0.1.25.50; semantic base frozen at 0.1.25.9
       (see cycles-spec-index.yaml for the versioning model).
 
       The upcoming v0.1.26 target adds new capabilities (action quotas,
@@ -1389,7 +1390,8 @@ components:
             ["workspace:eng"] limits the key to paths containing workspace:eng; ["workspace:eng", "agent:*"]
             permits paths containing workspace:eng OR any agent segment. The runtime plane enforces the same
             rule (cycles-protocol-v0 0.1.25.17, AUTH & TENANCY). listTenantEvents applies it to Event.scope;
-            a key with a non-empty filter does not see events with no scope.
+            a key with a non-empty filter does not see events with no scope. The tenant webhook
+            operations apply it to WebhookSubscription.scope_filter (see createTenantWebhook, SCOPE FILTER).
         status:
           type: string
           enum: [ACTIVE, REVOKED, EXPIRED]
@@ -7631,6 +7633,41 @@ paths:
         SELECTOR CLEARING). Category-only subscriptions on this plane are still
         bound by the TENANT-ACCESSIBLE BOUNDARY above.
 
+        SCOPE FILTER (NORMATIVE):
+        - A key with a non-empty scope_filter can create and use only a PERMITTED subscription:
+          one whose own scope_filter cannot match an event scope that the key's filter does not
+          permit. Without this rule, such a key could receive events through a webhook that
+          listTenantEvents omits.
+        - The server applies the ApiKey.scope_filter matching rule to the lowercase form of the
+          subscription's scope_filter:
+          - No trailing "*": the subscription is permitted when the rule permits the whole value
+            as a scope path.
+          - Trailing "*": only the text before the "*" counts. The subscription is permitted when
+            the rule permits the segments that end in "/", or when a "kind:*" entry matches the
+            start of the unfinished last segment.
+          - Absent, blank or a bare "*": not permitted, because it is not limited to any scope.
+        - Example for a key with ["workspace:eng"]: "tenant:acme/workspace:eng/*" and
+          "tenant:acme/workspace:eng" are permitted. "tenant:acme/*", "tenant:acme/workspace:eng*"
+          (it also matches workspace:engineering) and an absent scope_filter are not.
+        - A create that is not permitted MUST be rejected with 403 FORBIDDEN. The server MUST NOT
+          narrow the requested scope_filter instead. A request that is also invalid MAY get 400
+          or 403.
+        - updateTenantWebhook MUST return 403 FORBIDDEN unless both the stored subscription and
+          the result of the update are permitted. Otherwise a filtered key could point a wider
+          subscription at its own URL.
+        - getTenantWebhook, deleteTenantWebhook, testTenantWebhook and listTenantWebhookDeliveries
+          MUST return 403 FORBIDDEN for a subscription that is not permitted. listTenantWebhooks
+          MUST omit it, before choosing the page boundary.
+        - A subscription of another tenant is still 404.
+        - The rule is evaluated on each request with the key's current filter and the stored
+          subscription. Changing or revoking a key does not change or stop existing subscriptions.
+        - Narrowing a subscription does not affect deliveries that were queued or recorded before
+          the change. To hand a wider subscription over to a filtered key, create a new one.
+        - The rule binds every server that offers these operations, including those marked
+          x-conformance: reference.
+        - An absent or empty key filter applies no restriction, and AdminKeyAuth is not
+          restricted. The restriction MUST NOT be disabled by server configuration.
+
         PERMISSIONS:
         - Requires webhooks:write permission on the API key.
       security:
@@ -7661,7 +7698,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '403':
-          description: API key lacks webhooks:write permission
+          description: API key lacks webhooks:write permission or scope_filter denies access
           content:
             application/json:
               schema:
@@ -7702,6 +7739,10 @@ paths:
             "tenant query parameter is required when using admin key
             authentication". Same single-param dual-semantic pattern as
             listBudgets / listPolicies / listReservations.
+
+        SCOPE FILTER (NORMATIVE under ApiKeyAuth):
+          - A key with a non-empty scope_filter does not see subscriptions that its filter does not permit.
+            See createTenantWebhook — SCOPE FILTER.
 
         PERMISSIONS:
         - ApiKeyAuth: requires webhooks:read permission on the API key.
@@ -7785,6 +7826,10 @@ paths:
             tenant's subscription. 404 only when no subscription exists
             with the given id.
 
+        SCOPE FILTER (NORMATIVE under ApiKeyAuth):
+          - A key with a non-empty scope_filter gets 403 for a subscription that its filter does not permit.
+            See createTenantWebhook — SCOPE FILTER.
+
         PERMISSIONS:
         - ApiKeyAuth: requires webhooks:read permission on the API key.
         - AdminKeyAuth: no permission check beyond admin key validity.
@@ -7817,7 +7862,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '403':
-          description: API key lacks webhooks:read permission
+          description: API key lacks webhooks:read permission or scope_filter denies access
           content:
             application/json:
               schema:
@@ -7862,6 +7907,11 @@ paths:
             request body's `metadata` (e.g., `{"reason": "[WEBHOOK_PAUSE]
             incident INC-1234"}`) for grep-ability.
 
+        SCOPE FILTER (NORMATIVE under ApiKeyAuth):
+          - A key with a non-empty scope_filter gets 403 unless its filter permits both the stored
+            subscription and the result of the update.
+            See createTenantWebhook — SCOPE FILTER.
+
         PERMISSIONS:
         - ApiKeyAuth: requires webhooks:write permission on the API key.
         - AdminKeyAuth: no permission check beyond admin key validity.
@@ -7900,7 +7950,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '403':
-          description: API key lacks webhooks:write permission
+          description: API key lacks webhooks:write permission or scope_filter denies access
           content:
             application/json:
               schema:
@@ -7949,6 +7999,10 @@ paths:
             structured reason (e.g., `[WEBHOOK_FORCE_DELETE] abuse-report-42`)
             in the audit entry metadata for traceability.
 
+        SCOPE FILTER (NORMATIVE under ApiKeyAuth):
+          - A key with a non-empty scope_filter gets 403 for a subscription that its filter does not permit.
+            See createTenantWebhook — SCOPE FILTER.
+
         PERMISSIONS:
         - ApiKeyAuth: requires webhooks:write permission on the API key.
         - AdminKeyAuth: no permission check beyond admin key validity.
@@ -7977,7 +8031,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '403':
-          description: API key lacks webhooks:write permission
+          description: API key lacks webhooks:write permission or scope_filter denies access
           content:
             application/json:
               schema:
@@ -8030,6 +8084,10 @@ paths:
         on the subscription itself); a delivery record is created as
         usual. Servers MAY still log for operational visibility.
 
+        SCOPE FILTER (NORMATIVE under ApiKeyAuth):
+          - A key with a non-empty scope_filter gets 403 for a subscription that its filter does not permit.
+            See createTenantWebhook — SCOPE FILTER.
+
         PERMISSIONS:
         - ApiKeyAuth: requires webhooks:write permission on the API key.
         - AdminKeyAuth: no permission check beyond admin key validity.
@@ -8062,7 +8120,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '403':
-          description: API key lacks webhooks:write permission
+          description: API key lacks webhooks:write permission or scope_filter denies access
           content:
             application/json:
               schema:
@@ -8105,6 +8163,10 @@ paths:
             the subscription record. Primary ops use case is diagnosing
             which specific delivery failures tripped the auto-disable
             threshold (drill down from the PATCH pause flow).
+
+        SCOPE FILTER (NORMATIVE under ApiKeyAuth):
+          - A key with a non-empty scope_filter gets 403 for a subscription that its filter does not permit.
+            See createTenantWebhook — SCOPE FILTER.
 
         PERMISSIONS:
         - ApiKeyAuth: requires webhooks:read permission on the API key.
@@ -8164,7 +8226,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '403':
-          description: API key lacks webhooks:read permission
+          description: API key lacks webhooks:read permission or scope_filter denies access
           content:
             application/json:
               schema:
