@@ -15,7 +15,7 @@ New entries are added directly to this file. See `scripts/validate_changelogs.py
   permitted scopes still works. A query with no permitted match returns an empty list, not
   403. The restriction applies before the page boundary and cannot be disabled.
 - Before this revision, the operation did not mention `scope_filter`. The reference server
-  does not implement the restriction yet (see CONFORMANCE.md).
+  implements the restriction since cycles-server-admin 0.1.25.62 (see CONFORMANCE.md).
 - **Behavior change for filtered keys that read events.** Keys without a `scope_filter` and
   the admin event stream (`listEvents`) are unaffected. No schema, field or status code
   changes.
