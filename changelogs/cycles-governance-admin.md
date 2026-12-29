@@ -23,7 +23,8 @@ New entries are added directly to this file. See `scripts/validate_changelogs.py
   does not affect deliveries already queued or recorded. The reference
   server's audit log records the key ID of each `createTenantWebhook` call. Keys without a
   `scope_filter` and the admin webhook operations are unaffected. No schema, field or
-  status code changes. Not implemented by the reference server yet (see CONFORMANCE.md).
+  status code changes. The reference server implements the restriction since
+  cycles-server-admin 0.1.25.63 (see CONFORMANCE.md).
 
 ## v0.1.25.49 — 2026-12-28
 
