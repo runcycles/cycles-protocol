@@ -6,6 +6,18 @@ New entries are added directly to this file. See `scripts/validate_changelogs.py
 
 ---
 
+## v0.1.25.20 — 2026-12-30
+
+- The six operations that take a request body (`decide`, `createReservation`,
+  `commitReservation`, `releaseReservation`, `extendReservation` and `createEvent`)
+  now document 415. A server returns it, with `error=INVALID_REQUEST` and the usual
+  error body, when it does not support the body's `Content-Type`. Every server
+  supports `application/json`.
+- This matches governance revision 0.1.25.51. The reference server has returned 415
+  since cycles-server 0.1.25.60; the spec did not list it.
+- Requests with `Content-Type: application/json` are unaffected. No schema or field
+  changes, and no other status codes change.
+
 ## v0.1.25.19 — 2026-12-08
 
 _(revision 2026-12-08 — commit overage policy resolution)_

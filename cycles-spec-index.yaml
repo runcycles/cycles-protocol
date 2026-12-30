@@ -68,7 +68,7 @@ spec_family:
     isolation; SDK generators and validator pipelines need a merged artifact.
     The merge_recipes section below defines how to produce those artifacts.
   current_versions:
-    base_runtime: "0.1.25.19"             # commit overage policy resolution order
+    base_runtime: "0.1.25.20"             # 415 documented for operations with a request body
     base_runtime_semantic_base: "0.1.25"  # frozen wire baseline — 0.1.25.17-.19 add normative rules; .19 drops a schema default, absent field = inherit
     base_governance: "0.1.25.51"          # 415 documented for operations with a request body
     base_governance_semantic_base: "0.1.25.9"  # frozen wire baseline
@@ -76,7 +76,7 @@ spec_family:
     extension_governance: "0.1.28"        # retain the base policy priority minimum in the extended PATCH
     action_kinds: "0.1.27"                # trace_id plus X-Cycles-Trace-Id response headers
     evidence_envelope: "0.2.3"            # request mirror overage_policy accepts null (runtime 0.1.25.19)
-    spec_index: "0.1.51"                  # governance 0.1.25.51 documents 415
+    spec_index: "0.1.52"                  # runtime 0.1.25.20 documents 415
 
 # ---------------------------------------------------------------------------
 # CANONICAL DOCUMENTS
@@ -91,7 +91,7 @@ documents:
 
   - id: runtime_base
     file: cycles-protocol-v0.yaml
-    version: "0.1.25.19"         # commit overage policy resolution order
+    version: "0.1.25.20"         # 415 documented for operations with a request body
     semantic_base: "0.1.25"      # frozen wire baseline — 0.1.25.17 adds an authorization rule, no wire change
     role: base
     conformance: normative

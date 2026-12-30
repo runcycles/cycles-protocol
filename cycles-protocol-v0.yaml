@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Cycles Budget Authority API
-  version: 0.1.25.19
+  version: 0.1.25.20
   license:
     name: Apache 2.0
     url: https://www.apache.org/licenses/LICENSE-2.0
@@ -613,6 +613,18 @@ components:
   responses:
     ErrorResponse:
       description: Error response
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/X-Request-Id'
+        X-Cycles-Trace-Id:
+          $ref: '#/components/headers/X-Cycles-Trace-Id'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    UnsupportedMediaType:
+      description: >-
+        Unsupported Content-Type of the request body; use application/json (error=INVALID_REQUEST)
       headers:
         X-Request-Id:
           $ref: '#/components/headers/X-Request-Id'
@@ -2004,6 +2016,7 @@ paths:
         "401": {$ref: '#/components/responses/ErrorResponse'}
         "403": {$ref: '#/components/responses/ErrorResponse'}
         "409": {$ref: '#/components/responses/ErrorResponse'}
+        "415": {$ref: '#/components/responses/UnsupportedMediaType'}
         "500": {$ref: '#/components/responses/ErrorResponse'}
 
   /v1/reservations:
@@ -2082,6 +2095,7 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/ErrorResponse'}
         "409": {$ref: '#/components/responses/ErrorResponse'}
+        "415": {$ref: '#/components/responses/UnsupportedMediaType'}
         "500": {$ref: '#/components/responses/ErrorResponse'}
     get:
       tags: [Reservations]
@@ -2526,6 +2540,7 @@ paths:
         "404": {$ref: '#/components/responses/ErrorResponse'}
         "409": {$ref: '#/components/responses/ErrorResponse'}
         "410": {$ref: '#/components/responses/ErrorResponse'}
+        "415": {$ref: '#/components/responses/UnsupportedMediaType'}
         "500": {$ref: '#/components/responses/ErrorResponse'}
 
   /v1/reservations/{reservation_id}/release:
@@ -2595,6 +2610,7 @@ paths:
         "404": {$ref: '#/components/responses/ErrorResponse'}
         "409": {$ref: '#/components/responses/ErrorResponse'}
         "410": {$ref: '#/components/responses/ErrorResponse'}
+        "415": {$ref: '#/components/responses/UnsupportedMediaType'}
         "500": {$ref: '#/components/responses/ErrorResponse'}
 
   /v1/reservations/{reservation_id}/extend:
@@ -2826,6 +2842,7 @@ paths:
         "404": {$ref: '#/components/responses/ErrorResponse'}
         "409": {$ref: '#/components/responses/ErrorResponse'}
         "410": {$ref: '#/components/responses/ErrorResponse'}
+        "415": {$ref: '#/components/responses/UnsupportedMediaType'}
         "429":
           description: Rate limited; retry only after the indicated delay if the reservation can remain live.
           headers:
@@ -3074,4 +3091,5 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ErrorResponse'}
+        "415": {$ref: '#/components/responses/UnsupportedMediaType'}
         "500": {$ref: '#/components/responses/ErrorResponse'}
