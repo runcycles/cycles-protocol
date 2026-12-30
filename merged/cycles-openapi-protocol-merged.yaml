@@ -4,7 +4,7 @@
 # This is the pre-built runtime-plane merged artifact for Cycles v0.1.26.
 # To regenerate: python scripts/merge_specs.py
 # Sources:
-#   - cycles-protocol-v0.yaml (v0.1.25.19, runtime base)
+#   - cycles-protocol-v0.yaml (v0.1.25.20, runtime base)
 #   - cycles-protocol-extensions-v0.1.26.yaml (v0.1.27, runtime extension)
 #   - cycles-action-kinds-v0.1.26.yaml (v0.1.27, action kind registry)
 # Canonical sources live at the paths above. Edit source files, regenerate.
@@ -25,7 +25,7 @@ info:
       - Action kind registry (62 built-in kinds) + quota counter endpoint + reset
 
     Source specs:
-      - cycles-protocol-v0.yaml (runtime base v0.1.25.19)
+      - cycles-protocol-v0.yaml (runtime base v0.1.25.20)
       - cycles-protocol-extensions-v0.1.26.yaml (runtime extension v0.1.27)
       - cycles-action-kinds-v0.1.26.yaml (action kinds v0.1.27)
 
@@ -2465,6 +2465,17 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ErrorResponse'
+    UnsupportedMediaType:
+      description: Unsupported Content-Type of the request body; use application/json (error=INVALID_REQUEST)
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/X-Request-Id'
+        X-Cycles-Trace-Id:
+          $ref: '#/components/headers/X-Cycles-Trace-Id'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
 paths:
   /v1/decide:
     post:
@@ -2522,6 +2533,8 @@ paths:
           $ref: '#/components/responses/ErrorResponse'
         '409':
           $ref: '#/components/responses/ErrorResponse'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '500':
           $ref: '#/components/responses/ErrorResponse'
   /v1/reservations:
@@ -2605,6 +2618,8 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '409':
           $ref: '#/components/responses/ErrorResponse'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '500':
           $ref: '#/components/responses/ErrorResponse'
     get:
@@ -3011,6 +3026,8 @@ paths:
           $ref: '#/components/responses/ErrorResponse'
         '410':
           $ref: '#/components/responses/ErrorResponse'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '500':
           $ref: '#/components/responses/ErrorResponse'
   /v1/reservations/{reservation_id}/release:
@@ -3089,6 +3106,8 @@ paths:
           $ref: '#/components/responses/ErrorResponse'
         '410':
           $ref: '#/components/responses/ErrorResponse'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '500':
           $ref: '#/components/responses/ErrorResponse'
   /v1/reservations/{reservation_id}/extend:
@@ -3319,6 +3338,8 @@ paths:
           $ref: '#/components/responses/ErrorResponse'
         '410':
           $ref: '#/components/responses/ErrorResponse'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '429':
           description: Rate limited; retry only after the indicated delay if the reservation can remain
             live.
@@ -3569,6 +3590,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '500':
           $ref: '#/components/responses/ErrorResponse'
   /v1/action-kinds:
