@@ -6,6 +6,18 @@ New entries are added directly to this file. See `scripts/validate_changelogs.py
 
 ---
 
+## v0.1.25.51 — 2026-12-30
+
+- The 21 operations that take a request body now document 415. A server returns it, with
+  `error=INVALID_REQUEST` and the usual error body, when it does not support the body's
+  `Content-Type`. Every server supports `application/json`. For `freezeBudget` and
+  `unfreezeBudget`, where the body is optional, this applies only if a body is sent.
+- Before this revision no status covered this case, and the reference server returns 500
+  for it, up to and including cycles-server-admin 0.1.25.64. A 500 suggests a server fault
+  and invites a retry that cannot succeed.
+- Requests with `Content-Type: application/json` are unaffected. No schema or field changes,
+  and no other status codes change. The reference server does not implement this yet (see CONFORMANCE.md).
+
 ## v0.1.25.50 — 2026-12-29
 
 - The tenant webhook operations now apply the API key's `scope_filter`. A key with a

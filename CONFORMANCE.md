@@ -8,7 +8,7 @@ Profile](client-recovery/PROFILE.md), with a machine-readable scenario catalog.
 An implementation MUST state separately whether it claims core or durable SDK
 recovery conformance; wire-format conformance alone does not imply either.
 
-**Current conformance target:** **v0.1.25** (runtime base + governance-admin cross-plane surface). This is the version runcycles' own reference servers implement today and the version against which a second implementation can be validated.
+**Current conformance target:** **v0.1.25** (runtime base + governance-admin cross-plane surface). This is the version runcycles' own reference servers implement today, except for the open items named under the reference implementation status below, and the version against which a second implementation can be validated.
 
 **Upcoming conformance target:** **v0.1.26** (action-kind registry, runtime extensions, governance extensions). These specs are published in this repo but are **not yet required for conformance**; implementations SHOULD plan for them. They will be promoted to MUST in a future revision of this document once the reference stack implements them.
 
@@ -105,7 +105,7 @@ Both invariants are **provisioning-neutral**: every provisioning mechanism MUST 
 
 ### Reference-implementation status
 
-The v0.1.25 normative surface — including both halves of WEBHOOK SUBSCRIPTION INVARIANT 2 — is implemented in runcycles' reference stack. The API key `scope_filter` restriction on the tenant webhook operations (document revision 0.1.25.50), which includes the normative `listTenantWebhookDeliveries`, shipped in **cycles-server-admin 0.1.25.63**. The same restriction on `listTenantEvents` (document revision 0.1.25.49) shipped in **cycles-server-admin 0.1.25.62**. The admin-write-path half (tenant-owned category boundary on `createWebhookSubscription` / `updateWebhookSubscription`, document revision 0.1.25.40/.41) shipped in **cycles-server-admin 0.1.25.51** (with the last-mile delivery-guard in **cycles-server-events 0.1.25.23**); the tenant self-service half (0.1.25.38) and INVARIANT 1 (selector presence, 0.1.25.39) were already implemented.
+The v0.1.25 normative surface — including both halves of WEBHOOK SUBSCRIPTION INVARIANT 2 — is implemented in runcycles' reference stack, except for the 415 response to an unsupported request body `Content-Type` (document revision 0.1.25.51), which includes the normative `replayEvents`; cycles-server-admin returns 500 there. The API key `scope_filter` restriction on the tenant webhook operations (document revision 0.1.25.50), which includes the normative `listTenantWebhookDeliveries`, shipped in **cycles-server-admin 0.1.25.63**. The same restriction on `listTenantEvents` (document revision 0.1.25.49) shipped in **cycles-server-admin 0.1.25.62**. The admin-write-path half (tenant-owned category boundary on `createWebhookSubscription` / `updateWebhookSubscription`, document revision 0.1.25.40/.41) shipped in **cycles-server-admin 0.1.25.51** (with the last-mile delivery-guard in **cycles-server-events 0.1.25.23**); the tenant self-service half (0.1.25.38) and INVARIANT 1 (selector presence, 0.1.25.39) were already implemented.
 
 ---
 
