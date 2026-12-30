@@ -1,12 +1,12 @@
 openapi: 3.1.0
 info:
   title: Complete Budget Governance Admin API
-  version: 0.1.25.50
+  version: 0.1.25.51
   license:
     name: Apache 2.0
     url: https://www.apache.org/licenses/LICENSE-2.0
   summary: >-
-    Stable governance base — document revision 0.1.25.50; semantic base
+    Stable governance base — document revision 0.1.25.51; semantic base
     frozen at 0.1.25.9. This file is self-sufficient for the current
     v0.1.25 conformance target (it adds a
     normative tenant-close cascade contract at
@@ -58,7 +58,8 @@ info:
     not block settling existing reservations; revision 0.1.25.48 defines which budget's
     commit_overage_policy applies and marks Policy.commit_overage_policy as not yet applied;
     revision 0.1.25.49 applies ApiKey.scope_filter to listTenantEvents; revision 0.1.25.50
-    applies it to the tenant webhook operations)
+    applies it to the tenant webhook operations; revision 0.1.25.51 documents 415 for operations
+    that take a request body)
     and also serves as the base for the upcoming v0.1.26
     spec family. Covers tenant management, authentication, and runtime
     enforcement. NOTE: This file alone is NOT sufficient for the
@@ -336,7 +337,7 @@ info:
       target. Reference-implementation status is tracked in CONFORMANCE.md
       and the changelog, not in this contract prose (see AUTHORING
       CONVENTION). Document revision
-      0.1.25.50; semantic base frozen at 0.1.25.9
+      0.1.25.51; semantic base frozen at 0.1.25.9
       (see cycles-spec-index.yaml for the versioning model).
 
       The upcoming v0.1.26 target adds new capabilities (action quotas,
@@ -3987,6 +3988,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: >-
+            Unsupported Content-Type of the request body; use application/json (error=INVALID_REQUEST)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '500':
           description: Internal server error
           content:
@@ -4240,6 +4248,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: >-
+            Unsupported Content-Type of the request body; use application/json (error=INVALID_REQUEST)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '500':
           description: Internal server error
           content:
@@ -4401,6 +4416,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: >-
+            Unsupported Content-Type of the request body; use application/json (error=INVALID_REQUEST)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '500':
           description: Internal server error
           content:
@@ -4475,6 +4497,13 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '409':
           description: Budget already exists for this (scope, unit)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: >-
+            Unsupported Content-Type of the request body; use application/json (error=INVALID_REQUEST)
           content:
             application/json:
               schema:
@@ -4736,6 +4765,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: >-
+            Unsupported Content-Type of the request body; use application/json (error=INVALID_REQUEST)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '500':
           description: Internal server error
           content:
@@ -4822,6 +4858,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: >-
+            A request body was sent with an unsupported Content-Type; use application/json (error=INVALID_REQUEST)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '500':
           description: Internal server error
           content:
@@ -4901,6 +4944,13 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '403':
           description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: >-
+            A request body was sent with an unsupported Content-Type; use application/json (error=INVALID_REQUEST)
           content:
             application/json:
               schema:
@@ -5034,6 +5084,13 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '409':
           description: Idempotency mismatch, insufficient funds for DEBIT, or budget is frozen/closed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: >-
+            Unsupported Content-Type of the request body; use application/json (error=INVALID_REQUEST)
           content:
             application/json:
               schema:
@@ -5257,6 +5314,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: >-
+            Unsupported Content-Type of the request body; use application/json (error=INVALID_REQUEST)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '500':
           description: Internal server error
           content:
@@ -5332,6 +5396,13 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '409':
           description: Policy with same name already exists (DUPLICATE_RESOURCE)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: >-
+            Unsupported Content-Type of the request body; use application/json (error=INVALID_REQUEST)
           content:
             application/json:
               schema:
@@ -5523,6 +5594,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: >-
+            Unsupported Content-Type of the request body; use application/json (error=INVALID_REQUEST)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '500':
           description: Internal server error
           content:
@@ -5606,6 +5684,13 @@ paths:
             Target tenant is CLOSED (`TENANT_CLOSED`). Terminal-owner
             mutation guard per CASCADE SEMANTICS Rule 2 — API keys
             cannot be minted for a CLOSED tenant.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: >-
+            Unsupported Content-Type of the request body; use application/json (error=INVALID_REQUEST)
           content:
             application/json:
               schema:
@@ -5810,6 +5895,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: >-
+            Unsupported Content-Type of the request body; use application/json (error=INVALID_REQUEST)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '500':
           description: Internal server error
           content:
@@ -5941,6 +6033,13 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '403':
           description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: >-
+            Unsupported Content-Type of the request body; use application/json (error=INVALID_REQUEST)
           content:
             application/json:
               schema:
@@ -6488,6 +6587,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: >-
+            Unsupported Content-Type of the request body; use application/json (error=INVALID_REQUEST)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '500':
           description: Internal server error
           content:
@@ -6753,6 +6859,13 @@ paths:
             mutation guard per CASCADE SEMANTICS Rule 2 — webhook subscriptions
             owned by a CLOSED tenant cannot be modified.
             A concurrent write returns CONCURRENT_MODIFICATION. Refresh the resource before retrying.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: >-
+            Unsupported Content-Type of the request body; use application/json (error=INVALID_REQUEST)
           content:
             application/json:
               schema:
@@ -7363,6 +7476,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: >-
+            Unsupported Content-Type of the request body; use application/json (error=INVALID_REQUEST)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '500':
           description: Internal server error
           content:
@@ -7487,6 +7607,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: >-
+            Unsupported Content-Type of the request body; use application/json (error=INVALID_REQUEST)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '500':
           description: Internal server error
           content:
@@ -7577,6 +7704,13 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '403':
           description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: >-
+            Unsupported Content-Type of the request body; use application/json (error=INVALID_REQUEST)
           content:
             application/json:
               schema:
@@ -7709,6 +7843,13 @@ paths:
             mutation guard per CASCADE SEMANTICS Rule 2 — cannot
             create a webhook subscription under a CLOSED tenant.
             A concurrent write returns CONCURRENT_MODIFICATION. Refresh the resource before retrying.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: >-
+            Unsupported Content-Type of the request body; use application/json (error=INVALID_REQUEST)
           content:
             application/json:
               schema:
@@ -7967,6 +8108,13 @@ paths:
             mutation guard per CASCADE SEMANTICS Rule 2 — cannot update
             a webhook subscription whose owning tenant is CLOSED.
             A concurrent write returns CONCURRENT_MODIFICATION. Refresh the resource before retrying.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: >-
+            Unsupported Content-Type of the request body; use application/json (error=INVALID_REQUEST)
           content:
             application/json:
               schema:
